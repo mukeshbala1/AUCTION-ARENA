@@ -13,7 +13,6 @@ const SC = { waiting:{bg:'rgba(242,166,35,0.1)',c:'#F2A623',l:'Waiting'}, active
 
 const WEB3FORMS_ACCESS_KEY = '5a7d81b6-3b40-470d-bf3c-8b4e3be462f3'
 const DONATION_SUPPORT_URL = 'https://rzp.io/rzp/wPL9hBPr'
-const IS_MAINTENANCE = true
 
 export default function DashboardPage() {
   const { user, profile, setProfile } = useStore()
@@ -287,52 +286,42 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14 anim-3">
           {SPORTS.map(s=>{
             const isDisabled = s.isComingSoon
-            const isUnderMaintenance = IS_MAINTENANCE && !s.isComingSoon
-            const isBlocked = isDisabled || isUnderMaintenance
             return (
             <div key={s.id}
                  role="button"
-                 tabIndex={isBlocked ? -1 : 0}
-                 aria-disabled={isBlocked}
+                 tabIndex={isDisabled ? -1 : 0}
+                 aria-disabled={isDisabled}
                  onClick={() => {
-                   if (!isBlocked) navigate(`/create-room?sport=${s.id}`)
+                   if (!isDisabled) navigate(`/create-room?sport=${s.id}`)
                  }}
                  onKeyDown={(e) => {
-                   if (isBlocked) return
+                   if (isDisabled) return
                    if (e.key === 'Enter' || e.key === ' ') {
                      e.preventDefault()
                      navigate(`/create-room?sport=${s.id}`)
                    }
                  }}
                  className="group relative rounded-2xl overflow-hidden transition-all duration-300"
-                 style={{background:'#13131f',border:`0.5px solid rgba(255,255,255,0.08)`,minHeight:340,cursor:isBlocked?'not-allowed':'pointer',opacity:isBlocked?0.82:1}}
-                 onMouseEnter={e=>{if(!isBlocked){e.currentTarget.style.border=`0.5px solid ${s.border}`;e.currentTarget.style.transform='translateY(-6px)';e.currentTarget.style.boxShadow=`0 20px 60px rgba(0,0,0,0.5),0 0 50px ${s.glow}`}}}
+                 style={{background:'#13131f',border:`0.5px solid rgba(255,255,255,0.08)`,minHeight:340,cursor:isDisabled?'not-allowed':'pointer',opacity:isDisabled?0.78:1}}
+                 onMouseEnter={e=>{if(!isDisabled){e.currentTarget.style.border=`0.5px solid ${s.border}`;e.currentTarget.style.transform='translateY(-6px)';e.currentTarget.style.boxShadow=`0 20px 60px rgba(0,0,0,0.5),0 0 50px ${s.glow}`}}}
                  onMouseLeave={e=>{e.currentTarget.style.border='0.5px solid rgba(255,255,255,0.08)';e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='none'}}>
-              {isBlocked && (
-                <div className={`absolute top-4 right-4 z-20 text-[10px] tracking-[2px] uppercase font-bold px-2.5 py-1 rounded-md ${isDisabled ? 'coming-soon-badge' : ''}`}
-                     style={{
-                       background: isUnderMaintenance ? 'rgba(242,166,35,0.16)' : 'rgba(216,90,48,0.16)',
-                       color: isUnderMaintenance ? '#F2A623' : '#ffb89f',
-                       border: isUnderMaintenance ? '0.5px solid rgba(242,166,35,0.5)' : '0.5px solid rgba(216,90,48,0.5)'
-                     }}>
-                  {isUnderMaintenance ? 'Under Maintenance' : 'Coming Soon'}
+              {isDisabled && (
+                <div className="absolute top-4 right-4 z-20 text-[10px] tracking-[2px] uppercase font-bold px-2.5 py-1 rounded-md coming-soon-badge"
+                     style={{background:'rgba(216,90,48,0.16)',color:'#ffb89f',border:'0.5px solid rgba(216,90,48,0.5)'}}>
+                  Coming Soon
                 </div>
               )}
-              {isBlocked && (
+              {isDisabled && (
                 <div className="absolute inset-0 z-10 pointer-events-none" style={{background:'linear-gradient(180deg, rgba(7,7,14,0.08) 0%, rgba(7,7,14,0.45) 100%)'}} />
               )}
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{background:`radial-gradient(ellipse at 80% 10%,${s.glow},transparent 60%)`}}/>
               <div className="absolute top-4 right-6 font-bebas text-7xl opacity-[0.05] text-white pointer-events-none leading-none">{s.icon}</div>
-              <div className="relative z-10 p-5 sm:p-7 flex flex-col h-full cursor-not-allowed select-none">
+              <div className="relative z-10 p-5 sm:p-7 flex flex-col h-full">
                 <span className="text-4xl mb-4 block">{s.icon}</span>
                 <span className="text-xs tracking-[2px] uppercase font-bold px-2 py-1 rounded mb-3 w-fit" style={{background:s.glow,color:s.color,border:`0.5px solid ${s.border}`}}>{s.name}</span>
                 <span className="text-[10px] tracking-[2px] uppercase font-bold px-2 py-1 rounded mb-3 w-fit"
-                      style={{
-                        background: isUnderMaintenance ? 'rgba(242,166,35,0.12)' : isDisabled ? 'rgba(216,90,48,0.1)' : 'rgba(76,175,125,0.1)',
-                        color: isUnderMaintenance ? '#F2A623' : isDisabled ? '#ffb89f' : '#4CAF7D',
-                        border: isUnderMaintenance ? '0.5px solid rgba(242,166,35,0.35)' : isDisabled ? '0.5px solid rgba(216,90,48,0.35)' : '0.5px solid rgba(76,175,125,0.25)'
-                      }}>
-                  {isUnderMaintenance ? 'Under Maintenance' : isDisabled ? 'Coming Soon' : 'Live Now'}
+                      style={{background:isDisabled?'rgba(216,90,48,0.1)':'rgba(76,175,125,0.1)',color:isDisabled?'#ffb89f':'#4CAF7D',border:isDisabled?'0.5px solid rgba(216,90,48,0.35)':'0.5px solid rgba(76,175,125,0.25)'}}>
+                  {isDisabled ? 'Coming Soon' : 'Live Now'}
                 </span>
                 <h3 className="font-bebas text-xl sm:text-2xl tracking-[2px] mb-3">{s.full}</h3>
                 <div className="flex gap-4 mt-auto pt-4 mb-4" style={{borderTop:'0.5px solid rgba(255,255,255,0.07)'}}>
@@ -343,34 +332,17 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
-                {isUnderMaintenance ? (
-                  <div className="w-full py-3 px-3.5 rounded-xl text-center flex flex-col items-center justify-center gap-1.5 cursor-not-allowed select-none"
-                       style={{background:'rgba(242,166,35,0.08)', border:'0.5px solid rgba(242,166,35,0.3)'}}>
-                    <div className="flex items-center gap-1.5 text-gold font-bold text-xs uppercase tracking-wider">
-                      <span>🛠️</span>
-                      <span>Maintenance Notice</span>
+                <div className="flex gap-2">
+                  {isDisabled ? (
+                    <div className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-widest uppercase"
+                         style={{background:'rgba(255,255,255,0.06)',color:'#7A7870',border:'0.5px solid rgba(255,255,255,0.1)'}}>
+                      Coming Soon
                     </div>
-                    <p className="text-[11px] sm:text-xs text-[#d1d0c5] leading-relaxed m-0 font-normal">
-                      Website is under maintenance for 24 hours. We appreciate your patience and will be back soon! 🙏
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    {isDisabled ? (
-                      <div className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-widest uppercase cursor-not-allowed"
-                           style={{background:'rgba(255,255,255,0.06)',color:'#7A7870',border:'0.5px solid rgba(255,255,255,0.1)'}}>
-                        Coming Soon
-                      </div>
-                    ) : (
-                      <Link to={`/create-room?sport=${s.id}`} onClick={(e) => e.stopPropagation()} className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-widest uppercase no-underline transition-all hover:brightness-110" style={{background:s.color,color:'#07070e'}}>Create Room</Link>
-                    )}
-                    {IS_MAINTENANCE ? (
-                      <div className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-semibold text-muted/40 cursor-not-allowed select-none" style={{border:'0.5px solid rgba(255,255,255,0.06)',background:'transparent'}}>Join Room</div>
-                    ) : (
-                      <Link to="/join" onClick={(e) => e.stopPropagation()} className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-semibold text-muted hover:text-white transition-colors no-underline" style={{border:'0.5px solid rgba(255,255,255,0.1)',background:'transparent'}}>Join Room</Link>
-                    )}
-                  </div>
-                )}
+                  ) : (
+                    <Link to={`/create-room?sport=${s.id}`} onClick={(e) => e.stopPropagation()} className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-bold tracking-wide sm:tracking-widest uppercase no-underline transition-all hover:brightness-110" style={{background:s.color,color:'#07070e'}}>Create Room</Link>
+                  )}
+                  <Link to="/join" onClick={(e) => e.stopPropagation()} className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-semibold text-muted hover:text-white transition-colors no-underline" style={{border:'0.5px solid rgba(255,255,255,0.1)',background:'transparent'}}>Join Room</Link>
+                </div>
               </div>
             </div>
           )})}
