@@ -1,5 +1,5 @@
 const LOCAL_API_URL = 'http://localhost:3001'
-const PROD_API_URL = 'https://auctionarena-org.onrender.com'
+const PROD_API_URL = 'https://auction-arena-ly1h.onrender.com'
 
 function normalizeUrl(url) {
   return url?.replace(/\/+$/, '')
