@@ -2,6 +2,9 @@ const express = require('express')
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_GEMINI_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-pro-preview',
   'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
   'gemini-2.0-flash-001',
@@ -190,6 +193,7 @@ function buildFallbackAnalysis(room, squads) {
     return {
       team_name: sq.team_name,
       owner: sq.owner || 'Unknown',
+      raw_overall_score: clamp(overallScore, 1, 100),
       overall_score: Math.max(40, Math.min(96, adjustedScore)),
       strengths: strengths.slice(0, 3),
       weaknesses: weaknesses.slice(0, 2),
@@ -326,7 +330,9 @@ function normalizeAnalysis(raw, squads, fallback, room) {
     const fb = fbByTeam.get(teamName.toLowerCase())
     const aiScore = Math.max(1, Math.min(100, Math.round(toNum(item.overall_score) || 60)))
     const squadPenalty = getSquadCompletionPenalty(sq.squad_count, room?.squad_limit)
-    const blended = fb ? Math.round(aiScore * 0.65 + toNum(fb.overall_score) * 0.35) : aiScore
+    // Use the unpenalized fallback score so the incomplete-squad penalty is applied exactly once.
+    const fbBaseScore = fb ? toNum(fb.raw_overall_score ?? fb.overall_score) : aiScore
+    const blended = fb ? Math.round(aiScore * 0.65 + fbBaseScore * 0.35) : aiScore
     const stableScore = clamp(blended - squadPenalty.penalty, 1, 100)
     const bestXI = Array.isArray(item.best_xi)
       ? item.best_xi.slice(0, 11)
@@ -365,7 +371,11 @@ function normalizeAnalysis(raw, squads, fallback, room) {
   for (const sq of squads) {
     if (!normalized.find((t) => t.team_name === sq.team_name)) {
       const fallbackTeam = fallback?.ranked_teams?.find((t) => t.team_name === sq.team_name)
-      if (fallbackTeam) normalized.push(fallbackTeam)
+      if (fallbackTeam) {
+        const cleanFallback = { ...fallbackTeam }
+        delete cleanFallback.raw_overall_score
+        normalized.push(cleanFallback)
+      }
     }
   }
 
@@ -420,17 +430,55 @@ async function fetchGeminiAnalysis({ apiKey, model, systemPrompt, userPrompt }) 
   return text
 }
 
-function buildGeminiModelCandidates(primaryModel) {
-  return [...new Set([primaryModel, ...DEFAULT_GEMINI_MODELS].filter(Boolean))]
+function parseGeminiModelList(rawList) {
+  if (Array.isArray(rawList)) {
+    return rawList.map((m) => String(m || '').trim()).filter(Boolean)
+  }
+  return String(rawList || '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean)
 }
 
-async function fetchGeminiAnalysisWithFallback({ apiKey, model, systemPrompt, userPrompt }) {
-  const candidates = buildGeminiModelCandidates(model)
+function buildGeminiModelCandidates(primaryModel, configuredModels) {
+  const fromEnv = parseGeminiModelList(configuredModels)
+  return [...new Set([String(primaryModel || '').trim(), ...fromEnv, ...DEFAULT_GEMINI_MODELS].filter(Boolean))]
+}
+
+function isRetryableGeminiError(error) {
+  const msg = String(error?.message || '')
+  const status = Number(error?.status) || 0
+
+  if (status === 401 || status === 403 || /api key not valid|invalid api key|permission_denied/i.test(msg)) {
+    return false
+  }
+
+  return (
+    status === 404 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    /\b(404|429|500|502|503|504)\b/.test(msg) ||
+    /not found|not supported|resource_exhausted|quota|rate limit|overloaded|unavailable/i.test(msg)
+  )
+}
+
+async function fetchGeminiAnalysisWithFallback({
+  apiKey,
+  model,
+  models,
+  systemPrompt,
+  userPrompt,
+  fetchFn = fetchGeminiAnalysis,
+}) {
+  const candidates = buildGeminiModelCandidates(model, models)
   let lastError = null
 
   for (const candidate of candidates) {
     try {
-      const content = await fetchGeminiAnalysis({
+      const content = await fetchFn({
         apiKey,
         model: candidate,
         systemPrompt,
@@ -441,19 +489,26 @@ async function fetchGeminiAnalysisWithFallback({ apiKey, model, systemPrompt, us
       lastError = error
       console.warn(`[analysis][gemini] model=${candidate} failed: ${error.message}`)
 
-      const isMissingModel =
-        /\b404\b/.test(String(error.message || '')) ||
-        /not found/i.test(String(error.message || '')) ||
-        /not supported/i.test(String(error.message || ''))
-
-      if (!isMissingModel) break
+      if (!isRetryableGeminiError(error)) break
     }
   }
 
   throw lastError || new Error('Gemini request failed for all configured models.')
 }
 
-module.exports = (supabase) => {
+function stripInternalAnalysisFields(analysis) {
+  if (!analysis || !Array.isArray(analysis.ranked_teams)) return analysis
+  return {
+    ...analysis,
+    ranked_teams: analysis.ranked_teams.map((team) => {
+      const clean = { ...team }
+      delete clean.raw_overall_score
+      return clean
+    }),
+  }
+}
+
+function createAnalysisRouter(supabase) {
   const router = express.Router()
 
   router.post('/:code', async (req, res) => {
@@ -590,7 +645,8 @@ Important: evaluate every picked player in each team. Give higher weight to last
       )}`
 
       const apiKey = process.env.GEMINI_API_KEY
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite'
+      const configuredModels = process.env.GEMINI_MODELS
+      const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODELS[0]
 
       let result = fallback
       let generatedBy = 'local-heuristic'
@@ -602,6 +658,7 @@ Important: evaluate every picked player in each team. Give higher weight to last
           const geminiResult = await fetchGeminiAnalysisWithFallback({
             apiKey,
             model,
+            models: configuredModels,
             systemPrompt,
             userPrompt,
           })
@@ -622,7 +679,7 @@ Important: evaluate every picked player in each team. Give higher weight to last
       }
 
       res.json({
-        ...result,
+        ...stripInternalAnalysisFields(result),
         room_code: roomCode,
         participant_team_count: squads.length,
         generated_by: generatedBy,
@@ -642,3 +699,14 @@ Important: evaluate every picked player in each team. Give higher weight to last
 
   return router
 }
+
+createAnalysisRouter.DEFAULT_GEMINI_MODELS = DEFAULT_GEMINI_MODELS
+createAnalysisRouter.buildGeminiModelCandidates = buildGeminiModelCandidates
+createAnalysisRouter.isRetryableGeminiError = isRetryableGeminiError
+createAnalysisRouter.fetchGeminiAnalysisWithFallback = fetchGeminiAnalysisWithFallback
+createAnalysisRouter.buildFallbackAnalysis = buildFallbackAnalysis
+createAnalysisRouter.normalizeAnalysis = normalizeAnalysis
+createAnalysisRouter.getSquadCompletionPenalty = getSquadCompletionPenalty
+createAnalysisRouter.stripInternalAnalysisFields = stripInternalAnalysisFields
+
+module.exports = createAnalysisRouter
