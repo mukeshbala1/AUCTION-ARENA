@@ -5,6 +5,8 @@ import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
 import { setMuted, primeAnnouncements, announcePlayer, announceBid, announceMyBid, announceSkip, announceSold, announceUnsold, announcePhase, stopAnnouncements } from '../lib/voice'
 import { createBidRequestId, isValidIncrement, mergeBidHistory } from '../lib/bidRules'
+import AuctionStatusBanner from '../components/AuctionStatusBanner'
+import useAuctionConnectionStatus from '../hooks/useAuctionConnectionStatus'
 
 const BID_ACK_TIMEOUT_MS = 6000
 const SYNC_ACK_TIMEOUT_MS = 6000
@@ -154,7 +156,7 @@ function TeamsList({ teams, leader, room, user, expandedTeam, setExpandedTeam })
                         {rolePicks.map((pk, pi) => (
                           <div key={`${role}-${pi}`} className="flex flex-col text-[10px] py-1 border-b border-white/5">
                             <div className="flex items-center justify-between">
-                              <span className="truncate text-white/90 font-medium">{pk.player?.name}</span>
+                              <span className="truncate text-white/90 font-medium">{pk.player?.name}{pk.player?.is_overseas ? ' ✈️' : ''}</span>
                               <span className="text-gold font-mono ml-2 flex-shrink-0">{fmt(pk.price_paid_lakhs)}</span>
                             </div>
                             <span className="text-white/40 capitalize text-[8px] mt-0.5">{CRICKET_ROLE_LABELS[role]}</span>
@@ -173,7 +175,7 @@ function TeamsList({ teams, leader, room, user, expandedTeam, setExpandedTeam })
                       {others.map((pk, pi) => (
                         <div key={`other-${pi}`} className="flex flex-col text-[10px] py-1 border-b border-white/5">
                           <div className="flex items-center justify-between">
-                            <span className="truncate text-white/90 font-medium">{pk.player?.name}</span>
+                            <span className="truncate text-white/90 font-medium">{pk.player?.name}{pk.player?.is_overseas ? ' ✈️' : ''}</span>
                             <span className="text-gold font-mono ml-2 flex-shrink-0">{fmt(pk.price_paid_lakhs)}</span>
                           </div>
                           <span className="text-white/40 capitalize text-[8px] mt-0.5">{pk.player?.role?.replace('_',' ')}</span>
@@ -216,6 +218,7 @@ export default function AuctionPage() {
   const [skipped, setSkipped] = useState(false)
   const [bidPending, setBidPending] = useState(false)
   const [isReconciling, setIsReconciling] = useState(false)
+  const [hasAuthoritativeState, setHasAuthoritativeState] = useState(false)
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false)
   const skipConfirmTimeoutRef = useRef(null)
   const [skipCount, setSkipCount] = useState(0)
@@ -306,6 +309,7 @@ export default function AuctionPage() {
       skippedRef.current = nextSkipped
 
       if (mountedRef.current) {
+        setHasAuthoritativeState(true)
         if (snapshot.player) setPlayer(snapshot.player)
         if (snapshot.lot) setLot(snapshot.lot)
         if (snapshot.lotNumber !== undefined && snapshot.lotNumber !== null) setLotNum(snapshot.lotNumber)
@@ -470,6 +474,7 @@ export default function AuctionPage() {
       skippedRef.current = nextSkipped
 
       setPlayer(p); setLot(l); setLotNum(lotNumber); setTotal(totalLots)
+      setHasAuthoritativeState(true)
       if (sc !== undefined) setSoldCount(sc)
       if (uc !== undefined) setUnsoldCount(uc)
       setBid(nextBid)
@@ -556,6 +561,7 @@ export default function AuctionPage() {
       if (stateVersion !== undefined) stateVersionRef.current = stateVersion
       clearReconcileState()
       releaseBidLock()
+      setHasAuthoritativeState(true)
       setSoldOverlay({ player:p, team:winnerTeam, price:fp })
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
@@ -575,6 +581,7 @@ export default function AuctionPage() {
       if (stateVersion !== undefined) stateVersionRef.current = stateVersion
       clearReconcileState()
       releaseBidLock()
+      setHasAuthoritativeState(true)
       announceUnsold(p.name); setSoldOverlay({ player:p, team:null, price:null })
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
@@ -684,7 +691,7 @@ export default function AuctionPage() {
           user:users(display_name,avatar_url),
           squad_picks(
             price_paid_lakhs,
-            player:players(name, role)
+            player:players(name, role, is_overseas)
           )
         )
       `)
@@ -825,6 +832,16 @@ export default function AuctionPage() {
   }
 
   const rc = ROLE_COLORS[player?.role] || ROLE_COLORS.allrounder
+  const { bannerState } = useAuctionConnectionStatus({
+    phase,
+    hasPlayer: Boolean(player),
+    hasAuthoritativeState,
+    paused,
+    isTransitioning: Boolean(soldOverlay),
+    isReconciling,
+    lastSignalAtRef: lastAuctionSignalAtRef,
+    mode: 'auction',
+  })
   const isLeading = Boolean(myTeam && (bid?.teamId ? bid.teamId === myTeam.id : leader === myTeam.team_name))
   const canBid = Boolean(myTeam && !skipped && !bidPending && !isReconciling && myTeam.squad_count<(room?.squad_limit||25) && myTeam.purse_remaining_lakhs>(bid?.amount||0) && !paused)
   const overseasFull = myTeam && player?.is_overseas && myTeam.overseas_count>=(room?.max_overseas||8)
@@ -863,7 +880,7 @@ export default function AuctionPage() {
         <span className="absolute -bottom-1 -right-1 text-sm"
               style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
       </div>
-      <h2 className={`font-bebas ${compact?'text-2xl':'text-3xl'} tracking-[3px] leading-none mb-1`}>{player.name}</h2>
+      <h2 className={`font-bebas ${compact?'text-2xl':'text-3xl'} tracking-[3px] leading-none mb-1`}>{player.name}{player.is_overseas ? ' ✈️' : ''}</h2>
       <div className="text-[10px] uppercase tracking-[2px] text-muted mb-2 flex flex-wrap items-center justify-center gap-1.5 font-semibold">
         {player.batting_style && player.batting_style!=='none' && <span className="text-white/70">{formatStyle(player.batting_style)} Bat</span>}
         {player.batting_style && player.batting_style!=='none' && player.bowling_style && player.bowling_style!=='none' && <span className="opacity-40">•</span>}
@@ -1017,24 +1034,7 @@ export default function AuctionPage() {
           />
         </div>
         <div className="overflow-y-auto flex flex-col items-center justify-start px-6 py-5 custom-scrollbar">
-          {/* Scrolling Banner */}
-          <div className="w-full max-w-[460px] mb-4 overflow-hidden rounded-lg" style={{background:'rgba(216,90,48,0.1)', border:'0.5px solid rgba(216,90,48,0.3)'}}>
-            <div className="inline-flex" style={{ animation: 'marquee 25s linear infinite' }}>
-              <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                ⚠️ Due to heavy traffic, auction will start in 1 minute. Please wait...
-              </span>
-              <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                ⚠️ If Auction temporarily paused due to high traffic. It will resume in less than 1 minute...
-              </span>
-              {/* Duplicate for seamless scroll */}
-              <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                ⚠️ Due to heavy traffic, auction will start in 1 minute. Please wait...
-              </span>
-              <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                ⚠️ If Auction temporarily paused due to high traffic. It will resume in less than 1 minute...
-              </span>
-            </div>
-          </div>
+          <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} />
           <div className="w-full max-w-[460px]"><PlayerCard compact={false}/></div>
         </div>
         <div className="overflow-y-auto border-l flex flex-col items-center py-5 px-4 custom-scrollbar"
@@ -1067,26 +1067,7 @@ export default function AuctionPage() {
 
       <div className="flex md:hidden flex-col flex-1 overflow-hidden relative z-10">
         <div className="flex-1 overflow-y-auto custom-scrollbar">
-          {/* Scrolling Banner - Mobile */}
-          <div className="px-3 pt-3">
-            <div className="w-full overflow-hidden rounded-lg" style={{background:'rgba(216,90,48,0.1)', border:'0.5px solid rgba(216,90,48,0.3)'}}>
-              <div className="inline-flex" style={{ animation: 'marquee 25s linear infinite' }}>
-                <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                  ⚠️ Due to heavy traffic, auction will start in 1 minute. Please wait...
-                </span>
-                <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                  ⚠️ If Auction temporarily paused due to high traffic. It will resume in less than 1 minute...
-                </span>
-                {/* Duplicate for seamless scroll */}
-                <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                  ⚠️ Due to heavy traffic, auction will start in 1 minute. Please wait...
-                </span>
-                <span className="flex-shrink-0 py-1.5 text-xs mx-8 whitespace-nowrap" style={{ color: '#ffb89f' }}>
-                  ⚠️ If Auction temporarily paused due to high traffic. It will resume in less than 1 minute...
-                </span>
-              </div>
-            </div>
-          </div>
+          <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} mobile />
           {mobileTab==='player' && <div className="px-3 py-3"><PlayerCard compact={true}/></div>}
 
           {mobileTab==='bid' && (
@@ -1105,7 +1086,7 @@ export default function AuctionPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-[9px] tracking-[2px] uppercase text-muted mb-0.5">Lot #{lotNum}</div>
-                      <h3 className="font-bebas text-2xl tracking-[2px] leading-none mb-1 truncate text-white">{player.name}</h3>
+                      <h3 className="font-bebas text-2xl tracking-[2px] leading-none mb-1 truncate text-white">{player.name}{player.is_overseas ? ' ✈️' : ''}</h3>
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
                         <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:rc.bg,color:rc.c,border:`0.5px solid ${rc.b}`}}>{player.role?.replace('_',' ')}</span>
                         <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:'rgba(76,175,125,0.08)',color:'#6DCFA0',border:'0.5px solid rgba(76,175,125,0.2)'}}>Base: {fmt(player.base_price_lakhs)}</span>
@@ -1200,7 +1181,7 @@ export default function AuctionPage() {
               <>
                 <div className="text-5xl mb-3">🔨</div>
                 <div className="font-bebas text-5xl tracking-[5px] text-emerald mb-2">SOLD!</div>
-                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}</div>
+                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
                 <p className="text-muted text-sm mb-1">Goes to <strong className="text-white">{soldOverlay.team?.team_name}</strong></p>
                 <div className="font-bebas text-4xl text-gold tracking-[2px]">{fmt(soldOverlay.price)}</div>
               </>
@@ -1208,7 +1189,7 @@ export default function AuctionPage() {
               <>
                 <div className="text-5xl mb-3">❌</div>
                 <div className="font-bebas text-5xl tracking-[5px] mb-2" style={{color:'#D85A30'}}>UNSOLD!</div>
-                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}</div>
+                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
                 <p className="text-muted text-sm">No bids — moving on</p>
               </>
             )}
@@ -1267,12 +1248,6 @@ export default function AuctionPage() {
           </div>
         </div>
       )}
-      <style>{`
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-      `}</style>
     </div>
   )
 }
