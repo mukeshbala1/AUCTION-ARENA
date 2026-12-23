@@ -7,7 +7,7 @@ import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 
 const SPORTS = [
-  { id:'ipl', icon:'🏏', name:'IPL Cricket', full:'Indian Premier League', isComingSoon:false, color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.35)', stats:[['350','Players'],['₹120Cr','Purse'],['8','Overseas']] },
+  { id:'ipl', icon:'🏏', name:'IPL Cricket', full:'Indian Premier League', isComingSoon:false, color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.35)', stats:[['235','Players'],['₹120Cr','Purse'],['8','Overseas']] },
   { id:'kabaddi', icon:'🤼', name:'Pro Kabaddi', full:'Pro Kabaddi League', isComingSoon:true, color:'#D85A30', glow:'rgba(216,90,48,0.12)', border:'rgba(216,90,48,0.35)', stats:[['200+','Players'],['₹4Cr','Purse'],['3','Roles']] },
   { id:'football', icon:'⚽', name:'World Football', full:'World Football', isComingSoon:true, color:'#4CAF7D', glow:'rgba(76,175,125,0.12)', border:'rgba(76,175,125,0.35)', stats:[['500+','Players'],['₹200M','Budget'],['10','Positions']] },
 ]

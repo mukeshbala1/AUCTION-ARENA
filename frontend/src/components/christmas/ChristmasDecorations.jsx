@@ -52,7 +52,7 @@ const PAGE_ART_VARIANTS = {
   },
   dashboard: {
     tree: null,
-    gift: '/christmas/gift-single-red.png',
+    gift: '/christmas/gift-duo-red.png',
     giftTall: true,
   },
 }
