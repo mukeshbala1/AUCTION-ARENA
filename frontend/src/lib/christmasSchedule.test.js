@@ -2,21 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluateChristmasTheme, getIstParts } from './christmasSchedule.js'
 
-test('before Dec 25 2026 00:00 IST keeps original Auction Arena UI', () => {
+test('before Dec 23 2026 00:00 IST keeps original Auction Arena UI', () => {
   const res = evaluateChristmasTheme({
-    now: Date.parse('2026-12-24T23:59:59+05:30'),
+    now: Date.parse('2026-12-22T23:59:59+05:30'),
   })
   assert.equal(res.active, false)
   assert.equal(res.mode, 'off')
 })
 
-test('activates automatically on Dec 25 2026 00:00 IST in night mode', () => {
+test('activates immediately from Dec 23 2026 00:00 IST in night mode', () => {
   const res = evaluateChristmasTheme({
-    now: Date.parse('2026-12-25T00:00:00+05:30'),
+    now: Date.parse('2026-12-23T00:00:00+05:30'),
   })
   assert.equal(res.active, true)
   assert.equal(res.mode, 'night')
-  assert.equal(res.istDateKey, '2026-12-25')
+  assert.equal(res.istDateKey, '2026-12-23')
 })
 
 test('switches to day mode at 06:00 AM IST and stays day until 05:59:59 PM IST', () => {

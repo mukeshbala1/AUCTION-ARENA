@@ -1,8 +1,8 @@
 export const CHRISTMAS_TIMEZONE = 'Asia/Kolkata'
 
-// Active window: 25 Dec 2026 00:00:00 IST through 28 Dec 2026 23:59:59.999 IST
+// Active window: 23 Dec 2026 00:00:00 IST through 28 Dec 2026 23:59:59.999 IST
 // Automatically deactivates at 29 Dec 2026 00:00:00 IST
-export const CHRISTMAS_START_ISO = '2026-12-25T00:00:00+05:30'
+export const CHRISTMAS_START_ISO = '2026-12-23T00:00:00+05:30'
 export const CHRISTMAS_END_ISO = '2026-12-29T00:00:00+05:30'
 
 export const CHRISTMAS_START_MS = Date.parse(CHRISTMAS_START_ISO)
