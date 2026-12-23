@@ -4,6 +4,10 @@ import { getAccessToken, supabase } from '../lib/supabase'
 import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
 import { setMuted, primeAnnouncements, announcePlayer, announceBid, announceMyBid, announceSkip, announceSold, announceUnsold, announcePhase, stopAnnouncements } from '../lib/voice'
+import { createBidRequestId, isValidIncrement, mergeBidHistory } from '../lib/bidRules'
+
+const BID_ACK_TIMEOUT_MS = 6000
+const SYNC_ACK_TIMEOUT_MS = 6000
 
 const CIRC = 2 * Math.PI * 40
 
@@ -210,6 +214,8 @@ export default function AuctionPage() {
   const [soldOverlay, setSoldOverlay] = useState(null)
   const [flash, setFlash] = useState(false)
   const [skipped, setSkipped] = useState(false)
+  const [bidPending, setBidPending] = useState(false)
+  const [isReconciling, setIsReconciling] = useState(false)
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false)
   const skipConfirmTimeoutRef = useRef(null)
   const [skipCount, setSkipCount] = useState(0)
@@ -221,10 +227,154 @@ export default function AuctionPage() {
   const currentLotNumRef = useRef(0)
   const currentTotalRef = useRef(0)
   const myTeamRef = useRef(null)
+  const lotRef = useRef(null)
+  const lotIdRef = useRef(null)
+  const bidRef = useRef(null)
+  const pausedRef = useRef(false)
+  const skippedRef = useRef(false)
+  const stateVersionRef = useRef(0)
+  const bidLockRef = useRef(false)
+  const isReconcilingRef = useRef(false)
+  const pendingBidRef = useRef(null)
+  const pendingAckTimeoutRef = useRef(null)
+  const syncTimeoutRef = useRef(null)
+  const flashTimeoutRef = useRef(null)
+  const announcedLotIdRef = useRef(null)
+  const mountedRef = useRef(true)
   const lastAuctionSignalAtRef = useRef(Date.now())
   const lastResyncAtRef = useRef(0)
 
   const isAdmin = room?.admin_id === user?.id || myTeam?.user_id === room?.admin_id && myTeam?.user_id === user?.id
+
+  const releaseBidLock = (expectedRequestId = null) => {
+    if (
+      expectedRequestId &&
+      pendingBidRef.current &&
+      pendingBidRef.current.requestId !== expectedRequestId
+    ) {
+      return
+    }
+    clearTimeout(pendingAckTimeoutRef.current)
+    pendingAckTimeoutRef.current = null
+    pendingBidRef.current = null
+    bidLockRef.current = false
+    if (mountedRef.current) setBidPending(false)
+  }
+
+  const clearReconcileState = () => {
+    clearTimeout(syncTimeoutRef.current)
+    syncTimeoutRef.current = null
+    isReconcilingRef.current = false
+    if (mountedRef.current) setIsReconciling(false)
+  }
+
+  const applyAuthoritativeState = (snapshot) => {
+    if (!snapshot) return false
+    if (
+      snapshot.stateVersion !== undefined &&
+      snapshot.stateVersion < stateVersionRef.current
+    ) {
+      return false
+    }
+    if (snapshot.stateVersion !== undefined) {
+      stateVersionRef.current = snapshot.stateVersion
+    }
+    if (snapshot.paused !== undefined) {
+      pausedRef.current = Boolean(snapshot.paused)
+      if (mountedRef.current) setPaused(Boolean(snapshot.paused))
+    }
+    if (snapshot.soldCount !== undefined && mountedRef.current) setSoldCount(snapshot.soldCount)
+    if (snapshot.unsoldCount !== undefined && mountedRef.current) setUnsoldCount(snapshot.unsoldCount)
+    if (snapshot.totalLots !== undefined && snapshot.totalLots > 0 && mountedRef.current) {
+      setTotal(snapshot.totalLots)
+    }
+
+    if (snapshot.lotId) {
+      const isNewLot = lotIdRef.current !== snapshot.lotId
+      lotIdRef.current = snapshot.lotId
+      if (snapshot.lot) lotRef.current = snapshot.lot
+      const nextBid = {
+        amount: snapshot.currentBidLakhs ?? snapshot.basePriceLakhs ?? 0,
+        teamId: snapshot.teamId ?? null,
+      }
+      bidRef.current = nextBid
+
+      const myId = myTeamRef.current?.id
+      const nextSkipped = Array.isArray(snapshot.skippedTeamIds) && myId
+        ? snapshot.skippedTeamIds.includes(myId)
+        : (isNewLot ? false : skippedRef.current)
+      skippedRef.current = nextSkipped
+
+      if (mountedRef.current) {
+        if (snapshot.player) setPlayer(snapshot.player)
+        if (snapshot.lot) setLot(snapshot.lot)
+        if (snapshot.lotNumber !== undefined && snapshot.lotNumber !== null) setLotNum(snapshot.lotNumber)
+        setBid(nextBid)
+        setLeader(snapshot.teamName ?? null)
+        if (snapshot.timerSeconds !== undefined && snapshot.timerSeconds !== null) {
+          setTimer(snapshot.timerSeconds)
+        }
+        if (snapshot.skipCount !== undefined) setSkipCount(snapshot.skipCount)
+        setSkipped(nextSkipped)
+        if (Array.isArray(snapshot.history)) {
+          setHistory(snapshot.history.filter(h => h && h.teamId))
+        } else if (isNewLot) {
+          setHistory([])
+        }
+        if (isNewLot) {
+          setSoldOverlay(null)
+          setMobileTab('bid')
+        }
+      }
+    }
+
+    return true
+  }
+
+  const reconcileWithServer = async () => {
+    if (isReconcilingRef.current) return
+    isReconcilingRef.current = true
+    if (mountedRef.current) setIsReconciling(true)
+
+    const socket = getSocket()
+    if (!socket.connected) {
+      // Wait for socket reconnect -> room:join -> auction:player_up to release the lock
+      return
+    }
+
+    try {
+      const token = await getAccessToken()
+      if (!token) return
+
+      clearTimeout(syncTimeoutRef.current)
+      syncTimeoutRef.current = setTimeout(() => {
+        // Keep lock engaged if sync itself timed out; wait for reconnect snapshot
+        syncTimeoutRef.current = null
+      }, SYNC_ACK_TIMEOUT_MS)
+
+      socket.emit('auction:sync_request', { roomCode: code, userId: user?.id, token }, (res) => {
+        clearTimeout(syncTimeoutRef.current)
+        syncTimeoutRef.current = null
+        if (res?.ok && res?.state) {
+          applyAuthoritativeState(res.state)
+          clearReconcileState()
+          releaseBidLock()
+        }
+      })
+    } catch {
+      // Keep lock engaged until reconnect snapshot restores authoritative state
+    }
+  }
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      clearTimeout(pendingAckTimeoutRef.current)
+      clearTimeout(syncTimeoutRef.current)
+      clearTimeout(flashTimeoutRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     currentPlayerRef.current = player
@@ -237,6 +387,24 @@ export default function AuctionPage() {
   }, [myTeam])
 
   useEffect(() => {
+    lotRef.current = lot
+    lotIdRef.current = lot?.id || null
+  }, [lot])
+
+  useEffect(() => {
+    bidRef.current = bid
+  }, [bid])
+
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
+
+  useEffect(() => {
+    skippedRef.current = skipped
+  }, [skipped])
+
+  useEffect(() => {
+    let cancelled = false
     loadRoom()
     primeAnnouncements()
     const socket = getSocket()
@@ -246,52 +414,148 @@ export default function AuctionPage() {
 
     const joinRoom = async () => {
       const token = await getAccessToken()
-      if (!token) return
+      if (!token || cancelled) return
       socket.emit('room:join', { roomCode: code, userId: user?.id, token, page: 'auction' })
     }
 
     const handleConnect = () => { joinRoom() }
-    socket.on('connect', handleConnect)
-    if (socket.connected) joinRoom()
-
-    socket.on('auction:is_unsold_round', () => {
+    const handleUnsoldRound = () => {
       navigate(`/reauction/${code}`, { replace: true })
-    })
-
-    socket.on('auction:player_up', ({ player:p, lot:l, lotNumber, totalLots, basePriceLakhs, soldCount:sc, unsoldCount:uc }) => {
+    }
+    const handlePlayerUp = (payload) => {
+      const {
+        player: p,
+        lot: l,
+        lotId,
+        lotNumber,
+        totalLots,
+        basePriceLakhs,
+        currentBidLakhs,
+        currentLeaderId,
+        currentLeaderName,
+        stateVersion,
+        timerSeconds,
+        skipCount: incomingSkipCount,
+        skippedTeamIds,
+        history: incomingHistory,
+        soldCount: sc,
+        unsoldCount: uc,
+      } = payload || {}
       markAuctionSignal()
+
+      const resolvedLotId = lotId || l?.id || null
+      if (
+        stateVersion !== undefined &&
+        resolvedLotId === lotIdRef.current &&
+        stateVersion < stateVersionRef.current
+      ) {
+        return
+      }
+
+      const isNewLot = Boolean(resolvedLotId && resolvedLotId !== lotIdRef.current)
+      lotIdRef.current = resolvedLotId
+      lotRef.current = l || null
+      if (stateVersion !== undefined) stateVersionRef.current = stateVersion
+
+      const nextBid = {
+        amount: currentBidLakhs ?? basePriceLakhs ?? 0,
+        teamId: currentLeaderId ?? null,
+      }
+      bidRef.current = nextBid
+
+      const myId = myTeamRef.current?.id
+      const nextSkipped = Array.isArray(skippedTeamIds) && myId
+        ? skippedTeamIds.includes(myId)
+        : false
+      skippedRef.current = nextSkipped
+
       setPlayer(p); setLot(l); setLotNum(lotNumber); setTotal(totalLots)
       if (sc !== undefined) setSoldCount(sc)
       if (uc !== undefined) setUnsoldCount(uc)
-      setBid({ amount:basePriceLakhs, teamId:null })
-      setLeader(null); setHistory([]); setTimer(15); setSoldOverlay(null)
-      setSkipped(false); setSkipCount(0)
-      setMobileTab('bid')
-      announcePlayer(p, lotNumber, totalLots)
-    })
+      setBid(nextBid)
+      setLeader(currentLeaderName ?? null)
+      if (Array.isArray(incomingHistory)) {
+        setHistory(incomingHistory.filter(h => h && h.teamId))
+      } else {
+        setHistory([])
+      }
+      setTimer(timerSeconds ?? 15)
+      setSoldOverlay(null)
+      setSkipped(nextSkipped)
+      setSkipCount(incomingSkipCount ?? 0)
+      if (isNewLot) setMobileTab('bid')
 
-    socket.on('auction:bid', ({ teamId, teamName, amountLakhs }) => {
+      // Authoritative snapshot arrived — safe to clear pending/reconciling lock
+      clearReconcileState()
+      releaseBidLock()
+
+      if (resolvedLotId && announcedLotIdRef.current !== resolvedLotId) {
+        announcedLotIdRef.current = resolvedLotId
+        announcePlayer(p, lotNumber, totalLots)
+      }
+    }
+
+    const handleBid = (payload) => {
+      const { lotId, teamId, teamName, amountLakhs, requestId, stateVersion, skipCount: sc, timestamp } = payload || {}
       markAuctionSignal()
-      setBid({ amount:amountLakhs, teamId }); setLeader(teamName)
-      setHistory(prev => [{ teamId, teamName, amountLakhs, time:new Date() }, ...prev].slice(0,10))
-      setFlash(true); setTimeout(()=>setFlash(false), 400)
+      if (!teamId) return
+      if (lotId && lotIdRef.current && lotId !== lotIdRef.current) return
+      if (stateVersion !== undefined && stateVersion <= stateVersionRef.current) return
+
+      if (stateVersion !== undefined) stateVersionRef.current = stateVersion
+      const nextBid = { amount: amountLakhs, teamId }
+      bidRef.current = nextBid
+      setBid(nextBid)
+      setLeader(teamName)
+      if (sc !== undefined) setSkipCount(sc)
+      setHistory(prev => mergeBidHistory(prev, {
+        lotId,
+        teamId,
+        teamName,
+        amountLakhs,
+        requestId,
+        stateVersion,
+        time: new Date(timestamp || Date.now()),
+      }))
+      setFlash(true)
+      clearTimeout(flashTimeoutRef.current)
+      flashTimeoutRef.current = setTimeout(() => setFlash(false), 400)
+
+      if (requestId && pendingBidRef.current?.requestId === requestId) {
+        releaseBidLock(requestId)
+      }
+
       if (teamId && teamId === myTeamRef.current?.id) announceMyBid(amountLakhs)
       else announceBid(teamName, amountLakhs)
-    })
+    }
 
-    socket.on('auction:timer', ({ seconds }) => {
+    const handleTimer = ({ seconds, lotId, stateVersion }) => {
       markAuctionSignal()
+      if (lotId && lotIdRef.current && lotId !== lotIdRef.current) return
+      if (stateVersion !== undefined && stateVersion < stateVersionRef.current) return
       setTimer(seconds)
-    })
+    }
 
-    socket.on('auction:skip', ({ teamId, skipCount:sc }) => {
+    const handleSkip = ({ lotId, teamId, skipCount: sc, stateVersion }) => {
       markAuctionSignal()
+      if (lotId && lotIdRef.current && lotId !== lotIdRef.current) return
+      if (stateVersion !== undefined && stateVersion < stateVersionRef.current) return
+      if (stateVersion !== undefined) stateVersionRef.current = stateVersion
       setSkipCount(sc)
-      if (teamId && teamId === myTeamRef.current?.id) announceSkip()
-    })
+      if (teamId && teamId === myTeamRef.current?.id) {
+        skippedRef.current = true
+        setSkipped(true)
+        announceSkip()
+      }
+    }
 
-    socket.on('auction:sold', ({ player:p, winnerTeam, finalPrice:fp, soldCount:sc, unsoldCount:uc, totalPlayers:tp }) => {
+    const handleSold = ({ lotId, stateVersion, player: p, winnerTeam, finalPrice: fp, soldCount: sc, unsoldCount: uc, totalPlayers: tp }) => {
       markAuctionSignal()
+      if (lotId && lotIdRef.current && lotId !== lotIdRef.current) return
+      if (stateVersion !== undefined && stateVersion < stateVersionRef.current) return
+      if (stateVersion !== undefined) stateVersionRef.current = stateVersion
+      clearReconcileState()
+      releaseBidLock()
       setSoldOverlay({ player:p, team:winnerTeam, price:fp })
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
@@ -302,18 +566,25 @@ export default function AuctionPage() {
         picks:[...(t.picks||[]), { player:p, price_paid_lakhs:fp }]
       } : t))
       announceSold(p.name, winnerTeam.team_name, fp)
-    })
+    }
 
-    socket.on('auction:unsold', ({ player:p, soldCount:sc, unsoldCount:uc, totalPlayers:tp }) => {
+    const handleUnsold = ({ lotId, stateVersion, player: p, soldCount: sc, unsoldCount: uc, totalPlayers: tp }) => {
       markAuctionSignal()
+      if (lotId && lotIdRef.current && lotId !== lotIdRef.current) return
+      if (stateVersion !== undefined && stateVersion < stateVersionRef.current) return
+      if (stateVersion !== undefined) stateVersionRef.current = stateVersion
+      clearReconcileState()
+      releaseBidLock()
       announceUnsold(p.name); setSoldOverlay({ player:p, team:null, price:null })
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
       if (tp!==undefined) setTotal(tp)
-    })
+    }
 
-    socket.on('auction:phase', ({ phase:ph, soldCount:sc, unsoldCount:uc, totalPlayers:tp }) => {
+    const handlePhase = ({ phase: ph, soldCount: sc, unsoldCount: uc, totalPlayers: tp }) => {
       markAuctionSignal()
+      clearReconcileState()
+      releaseBidLock()
       setPhase(ph)
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
@@ -321,36 +592,56 @@ export default function AuctionPage() {
       if (ph==='unsold_round') announcePhase(0)
       if (ph==='finished') setTimeout(()=>navigate(`/analysis/${code}`), 3000)
       if (ph==='unsold_selection') setTimeout(()=>navigate(`/unsold/${code}`), 2000)
-    })
+    }
 
-    socket.on('auction:paused', () => {
+    const handlePaused = (payload) => {
       markAuctionSignal()
+      if (payload?.stateVersion !== undefined && payload.stateVersion < stateVersionRef.current) return
+      if (payload?.stateVersion !== undefined) stateVersionRef.current = payload.stateVersion
+      pausedRef.current = true
       setPaused(true)
       stopAnnouncements()
-    })
+    }
 
-    socket.on('auction:resumed', () => {
+    const handleResumed = (payload) => {
       markAuctionSignal()
+      if (payload?.stateVersion !== undefined && payload.stateVersion < stateVersionRef.current) return
+      if (payload?.stateVersion !== undefined) stateVersionRef.current = payload.stateVersion
+      pausedRef.current = false
       setPaused(false)
       if (currentPlayerRef.current && currentLotNumRef.current && currentTotalRef.current) {
         announcePlayer(currentPlayerRef.current, currentLotNumRef.current, currentTotalRef.current)
       }
-    })
+    }
+
+    socket.on('connect', handleConnect)
+    socket.on('auction:is_unsold_round', handleUnsoldRound)
+    socket.on('auction:player_up', handlePlayerUp)
+    socket.on('auction:bid', handleBid)
+    socket.on('auction:timer', handleTimer)
+    socket.on('auction:skip', handleSkip)
+    socket.on('auction:sold', handleSold)
+    socket.on('auction:unsold', handleUnsold)
+    socket.on('auction:phase', handlePhase)
+    socket.on('auction:paused', handlePaused)
+    socket.on('auction:resumed', handleResumed)
+    if (socket.connected) joinRoom()
 
     return () => {
+      cancelled = true
       clearTimeout(skipConfirmTimeoutRef.current)
       stopAnnouncements()
       socket.off('connect', handleConnect)
-      socket.off('auction:is_unsold_round')
-      socket.off('auction:player_up')
-      socket.off('auction:bid')
-      socket.off('auction:timer')
-      socket.off('auction:skip')
-      socket.off('auction:sold')
-      socket.off('auction:unsold')
-      socket.off('auction:phase')
-      socket.off('auction:paused')
-      socket.off('auction:resumed')
+      socket.off('auction:is_unsold_round', handleUnsoldRound)
+      socket.off('auction:player_up', handlePlayerUp)
+      socket.off('auction:bid', handleBid)
+      socket.off('auction:timer', handleTimer)
+      socket.off('auction:skip', handleSkip)
+      socket.off('auction:sold', handleSold)
+      socket.off('auction:unsold', handleUnsold)
+      socket.off('auction:phase', handlePhase)
+      socket.off('auction:paused', handlePaused)
+      socket.off('auction:resumed', handleResumed)
       socket.emit('room:leave', { roomCode: code })
     }
   }, [code, user])
@@ -414,14 +705,85 @@ export default function AuctionPage() {
   }
 
   const placeBid = async (inc) => {
-    if (!lot || !myTeam || paused) return
+    // Immediate synchronous lock — never rely solely on React state
+    if (bidLockRef.current || isReconcilingRef.current) return
+    const activeLot = lotRef.current
+    const activeTeam = myTeamRef.current
+    const currentBidState = bidRef.current
+    if (!activeLot || !activeTeam || pausedRef.current || skippedRef.current) return
+    if (currentBidState?.teamId && currentBidState.teamId === activeTeam.id) return
+
+    const currentAmt = currentBidState?.amount || 0
+    if (!isValidIncrement(currentAmt, inc)) return
+    const newAmt = currentAmt + inc
+    if (activeTeam.squad_count >= (room?.squad_limit || 25)) return
+    if (activeLot.player?.is_overseas && activeTeam.overseas_count >= (room?.max_overseas || 8)) return
+    if (activeTeam.purse_remaining_lakhs < newAmt) return
+
+    const requestId = createBidRequestId()
+    const expectedVersion = stateVersionRef.current
+    const lotId = activeLot.id
+    const teamId = activeTeam.id
+
+    bidLockRef.current = true
+    pendingBidRef.current = { requestId, lotId, expectedVersion, inc }
+    setBidPending(true)
     primeAnnouncements()
-    const newAmt = (bid?.amount||0) + inc
-    if (myTeam.purse_remaining_lakhs < newAmt) return
-    const token = await getAccessToken()
-    if (!token) return
-    setBid({ amount: newAmt, teamId: myTeam.id })
-    getSocket().emit('bid:place', { roomCode:code, lotId:lot.id, teamId:myTeam.id, amountLakhs:newAmt, userId:user?.id, token })
+
+    let token = null
+    try {
+      token = await getAccessToken()
+    } catch {
+      token = null
+    }
+
+    // Pre-emit failure: nothing reached the network, safe to release lock
+    if (!token || !mountedRef.current || pendingBidRef.current?.requestId !== requestId) {
+      releaseBidLock(requestId)
+      return
+    }
+
+    if (lotIdRef.current !== lotId || stateVersionRef.current !== expectedVersion || pausedRef.current || skippedRef.current) {
+      releaseBidLock(requestId)
+      return
+    }
+
+    const socket = getSocket()
+    if (!socket.connected) {
+      reconcileWithServer()
+      return
+    }
+
+    let settled = false
+    clearTimeout(pendingAckTimeoutRef.current)
+    pendingAckTimeoutRef.current = setTimeout(() => {
+      if (settled) return
+      settled = true
+      // Do NOT blindly unlock or retry — reconcile with authoritative server state
+      reconcileWithServer()
+    }, BID_ACK_TIMEOUT_MS)
+
+    socket.emit('bid:place', {
+      roomCode: code,
+      lotId,
+      teamId,
+      incrementLakhs: inc,
+      expectedVersion,
+      requestId,
+      userId: user?.id,
+      token,
+    }, (ack) => {
+      if (settled) return
+      settled = true
+      clearTimeout(pendingAckTimeoutRef.current)
+      pendingAckTimeoutRef.current = null
+      if (ack?.state) applyAuthoritativeState(ack.state)
+      if (ack?.ok || ack?.state) {
+        releaseBidLock(requestId)
+      } else {
+        reconcileWithServer()
+      }
+    })
   }
 
   const executeSkip = async () => {
@@ -463,8 +825,8 @@ export default function AuctionPage() {
   }
 
   const rc = ROLE_COLORS[player?.role] || ROLE_COLORS.allrounder
-  const isLeading = myTeam && leader === myTeam.team_name
-  const canBid = myTeam && !skipped && myTeam.squad_count<(room?.squad_limit||25) && myTeam.purse_remaining_lakhs>(bid?.amount||0) && !paused
+  const isLeading = Boolean(myTeam && (bid?.teamId ? bid.teamId === myTeam.id : leader === myTeam.team_name))
+  const canBid = Boolean(myTeam && !skipped && !bidPending && !isReconciling && myTeam.squad_count<(room?.squad_limit||25) && myTeam.purse_remaining_lakhs>(bid?.amount||0) && !paused)
   const overseasFull = myTeam && player?.is_overseas && myTeam.overseas_count>=(room?.max_overseas||8)
   const squadFull = myTeam && myTeam.squad_count>=(room?.squad_limit||25)
   const purseInsuff = myTeam && myTeam.purse_remaining_lakhs<=(bid?.amount||0)
@@ -549,14 +911,14 @@ export default function AuctionPage() {
           </div>
         )}
 
-        <button onClick={()=>placeBid(25)} disabled={!canBid||skipped||isLeading}
+        <button onClick={()=>placeBid(25)} disabled={!canBid||skipped||isLeading||bidPending||isReconciling||overseasFull}
                 className="w-full py-3 rounded-xl font-bold text-bg text-sm tracking-widest uppercase transition-all disabled:opacity-30 disabled:saturate-0 disabled:cursor-not-allowed"
-                style={{background:'linear-gradient(135deg,#F2A623,#BA7517)',boxShadow:(!canBid||skipped||isLeading)?'none':'0 0 20px rgba(242,166,35,0.2)'}}>
+                style={{background:'linear-gradient(135deg,#F2A623,#BA7517)',boxShadow:(!canBid||skipped||isLeading||bidPending||isReconciling||overseasFull)?'none':'0 0 20px rgba(242,166,35,0.2)'}}>
           + ₹25 Lakhs
         </button>
 
         {(bid?.amount||0)>=500 && (
-          <button onClick={()=>placeBid(50)} disabled={!canBid||skipped||isLeading}
+          <button onClick={()=>placeBid(50)} disabled={!canBid||skipped||isLeading||bidPending||isReconciling||overseasFull}
                   className="w-full py-3 rounded-xl font-bold text-sm tracking-widest uppercase transition-all disabled:opacity-30 disabled:saturate-0 disabled:cursor-not-allowed"
                   style={{background:'rgba(216,90,48,0.15)',color:'#F07050',border:'0.5px solid rgba(216,90,48,0.35)'}}>
             + ₹50 Lakhs
@@ -564,14 +926,14 @@ export default function AuctionPage() {
         )}
 
         {(bid?.amount||0)>=700 && (
-          <button onClick={()=>placeBid(100)} disabled={!canBid||skipped||isLeading}
+          <button onClick={()=>placeBid(100)} disabled={!canBid||skipped||isLeading||bidPending||isReconciling||overseasFull}
                   className="w-full py-3 rounded-xl font-bold text-sm tracking-widest uppercase transition-all disabled:opacity-30 disabled:saturate-0 disabled:cursor-not-allowed"
                   style={{background:'rgba(181,124,245,0.15)',color:'#B57CF5',border:'0.5px solid rgba(181,124,245,0.35)'}}>
             + ₹1 Crore
           </button>
         )}
 
-        <button onClick={handleSkipClick} disabled={skipped || paused || isLeading}
+        <button onClick={handleSkipClick} disabled={skipped || paused || isLeading || bidPending || isReconciling}
                 className={`w-full py-2.5 rounded-xl text-xs font-semibold transition-all disabled:opacity-30 ${isConfirmingSkip ? 'text-[#E24B4A]' : 'text-muted'}`}
                 style={{
                   background: isConfirmingSkip ? 'rgba(226,75,74,0.15)' : 'rgba(255,255,255,0.04)',

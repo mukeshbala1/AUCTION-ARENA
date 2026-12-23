@@ -7,6 +7,14 @@ const axios    = require('axios')
 const crypto   = require('crypto')
 const { createClient } = require('@supabase/supabase-js')
 const { runLoginReminderSweep, startLoginReminderScheduler } = require('./src/services/loginReminderService')
+const {
+  createRoomLockManager,
+  rememberRequestResult,
+  buildAuthoritativeStateSnapshot,
+  validateBidAgainstState,
+  resolveBidRequest,
+} = require('./src/utils/bidRules')
+const cluster = require('cluster')
 const app    = express()
 const server = http.createServer(app)
 const DEFAULT_FRONTEND_ORIGINS = [
@@ -138,15 +146,22 @@ app.get('/api/stats', async (_req, res) => {
 // ── Per-room auction state (in-memory) ──────────────────────────────────
 const roomStates = {}
 const auctionViewerCounts = {}
-function getState(code) {
-  if (!roomStates[code]) roomStates[code] = {
+const roomLockManager = createRoomLockManager()
+let nextTimerSequence = 1
+
+function createFreshRoomState(prevState = null, overrides = {}) {
+  return {
     timer: null,
     advanceTimeout: null,
     timerId: null,
-    timerValue: 15,
+    timerValue: AUCTION_TIMER_SECONDS,
     timerStartedAt: null,
     currentBid: { amount: 0, teamId: null, teamName: null },
-    lotQueue: [], lotIdx: -1, skips: {}, teamCount: 0, phase: 'main',
+    lotQueue: [],
+    lotIdx: -1,
+    skips: {},
+    teamCount: 0,
+    phase: 'main',
     currentUnsoldQueue: [],
     totalPlayers: 0,
     soldCount: 0,
@@ -157,8 +172,22 @@ function getState(code) {
     lastBidder: null,
     autoPausedNoViewers: false,
     pauseRequested: false,
+    stateVersion: (prevState?.stateVersion || 0) + 1,
+    bidHistory: [],
+    processedBidRequests: new Map(),
+    inFlightBidRequests: new Set(),
+    ...overrides,
   }
+}
+
+function getState(code) {
+  if (!roomStates[code]) roomStates[code] = createFreshRoomState()
   return roomStates[code]
+}
+
+function bumpStateVersion(state) {
+  state.stateVersion = (state.stateVersion || 0) + 1
+  return state.stateVersion
 }
 
 function isAuctionViewerPage(page) {
@@ -303,11 +332,17 @@ async function hydrateAuctionState(roomCode, room) {
 
   if (activeLot) {
     state.lotIdx = lots.findIndex((l) => l.id === activeLot.id)
-    const { data: bids } = await supabase.from('bids')
-      .select('amount_lakhs, team:room_teams(id, team_name)')
-      .eq('lot_id', activeLot.id)
-      .order('amount_lakhs', { ascending: false })
-      .limit(1)
+    const [{ data: bids }, { data: skipRows }] = await Promise.all([
+      supabase.from('bids')
+        .select('amount_lakhs, placed_at, team:room_teams(id, team_name)')
+        .eq('lot_id', activeLot.id)
+        .order('amount_lakhs', { ascending: false })
+        .order('placed_at', { ascending: false })
+        .limit(10),
+      supabase.from('skips')
+        .select('team_id')
+        .eq('lot_id', activeLot.id),
+    ])
 
     if (bids && bids.length > 0 && bids[0].team) {
       state.currentBid = {
@@ -315,22 +350,38 @@ async function hydrateAuctionState(roomCode, room) {
         teamId: bids[0].team.id,
         teamName: bids[0].team.team_name,
       }
+      state.lastBidder = bids[0].team.id
+      state.bidHistory = bids
+        .filter((b) => b.team)
+        .map((b) => ({
+          lotId: activeLot.id,
+          teamId: b.team.id,
+          teamName: b.team.team_name,
+          amountLakhs: b.amount_lakhs,
+          timestamp: b.placed_at ? new Date(b.placed_at).getTime() : Date.now(),
+        }))
     } else {
       state.currentBid = {
         amount: activeLot.base_price_lakhs,
         teamId: null,
         teamName: null,
       }
+      state.lastBidder = null
+      state.bidHistory = []
     }
 
-    state.timerValue = getRemainingSeconds(activeLot.started_at, 15)
+    state.skips[activeLot.id] = new Set((skipRows || []).map((row) => row.team_id).filter(Boolean))
+    state.stateVersion = Math.max(state.stateVersion || 0, 1 + (bids?.length || 0))
+    state.timerValue = getRemainingSeconds(activeLot.started_at, AUCTION_TIMER_SECONDS)
     state.timerStartedAt = activeLot.started_at || new Date().toISOString()
     console.log(
-      `[auction][hydrate] resumed active lot room=${roomCode} lot=${activeLot.lot_number} bid=${state.currentBid.amount} remaining=${state.timerValue}s`
+      `[auction][hydrate] resumed active lot room=${roomCode} lot=${activeLot.lot_number} bid=${state.currentBid.amount} leader=${state.lastBidder || 'none'} version=${state.stateVersion} remaining=${state.timerValue}s`
     )
   } else {
     state.currentBid = { amount: 0, teamId: null, teamName: null }
-    state.timerValue = 15
+    state.lastBidder = null
+    state.bidHistory = []
+    state.timerValue = AUCTION_TIMER_SECONDS
     state.timerStartedAt = null
     state.lotIdx = nextPendingLot ? Math.max(0, lots.findIndex((l) => l.id === nextPendingLot.id) - 1) : -1
     console.log(
@@ -483,26 +534,34 @@ async function cleanupFinishedRooms() {
 function emitCurrentStateToSocket(socket, roomCode) {
   const state = roomStates[roomCode]
   if (!state) return
+  const snapshot = buildAuthoritativeStateSnapshot(roomCode, state)
+  if (!snapshot) return
   if (state.phase === 'unsold_round') socket.emit('auction:is_unsold_round')
-  if (state.paused || state.pauseRequested) socket.emit('auction:paused')
-  const activeLot = state.lotQueue[state.lotIdx]
-  if (activeLot && activeLot.status === 'active') {
+  if (state.paused || state.pauseRequested) socket.emit('auction:paused', { stateVersion: snapshot.stateVersion })
+  if (snapshot.lotId) {
     socket.emit('auction:player_up', {
-      player: activeLot.player,
-      lot: activeLot,
-      lotNumber: activeLot.lot_number,
-      totalLots: state.totalPlayers,
-      basePriceLakhs: activeLot.base_price_lakhs,
-      soldCount: state.soldCount,
-      unsoldCount: state.unsoldCount,
+      player: snapshot.player,
+      lot: snapshot.lot,
+      lotId: snapshot.lotId,
+      lotNumber: snapshot.lotNumber,
+      totalLots: snapshot.totalLots,
+      basePriceLakhs: snapshot.basePriceLakhs,
+      currentBidLakhs: snapshot.currentBidLakhs,
+      currentLeaderId: snapshot.teamId,
+      currentLeaderName: snapshot.teamName,
+      stateVersion: snapshot.stateVersion,
+      timerSeconds: snapshot.timerSeconds,
+      skipCount: snapshot.skipCount,
+      skippedTeamIds: snapshot.skippedTeamIds,
+      history: snapshot.history,
+      soldCount: snapshot.soldCount,
+      unsoldCount: snapshot.unsoldCount,
     })
-    socket.emit('auction:bid', {
-      teamId: state.currentBid.teamId,
-      teamName: state.currentBid.teamName,
-      amountLakhs: state.currentBid.amount,
-      timestamp: Date.now(),
+    socket.emit('auction:timer', {
+      seconds: snapshot.timerSeconds,
+      lotId: snapshot.lotId,
+      stateVersion: snapshot.stateVersion,
     })
-    socket.emit('auction:timer', { seconds: state.timerValue })
   }
 }
 
@@ -558,22 +617,58 @@ io.on('connection', socket => {
     io.to(roomCode).emit('lobby:teams', teams || [])
 
     if (['active', 'paused'].includes(room.status)) {
-      console.log(`[rejoin] Hydrating active room state: ${roomCode}`)
-      const { state } = await hydrateAuctionState(roomCode, room)
-      state.paused = room.status === 'paused' || state.paused
-      if (state.autoPausedNoViewers && isAuctionViewerPage(page)) {
-        state.paused = false
-        state.autoPausedNoViewers = false
-      }
-      emitCurrentStateToSocket(socket, roomCode)
+      await roomLockManager.runWithLock(roomCode, async () => {
+        let state = roomStates[roomCode]
+        if (!state || state.lotQueue.length === 0) {
+          console.log(`[rejoin] Hydrating active room state: ${roomCode}`)
+          const hydrated = await hydrateAuctionState(roomCode, room)
+          state = hydrated.state
+          state.paused = room.status === 'paused' || state.paused
+        } else {
+          state.paused = room.status === 'paused' || state.paused
+        }
+        if (state.autoPausedNoViewers && isAuctionViewerPage(page)) {
+          state.paused = false
+          state.autoPausedNoViewers = false
+        }
+        emitCurrentStateToSocket(socket, roomCode)
+      })
 
+      const currentState = roomStates[roomCode]
       // ✅ FIX: Only trigger recovery if timer is NOT already running
-      if (isAuctionViewerPage(page) && !state.timerId && !state.paused) {
+      if (isAuctionViewerPage(page) && currentState && !currentState.timerId && !currentState.paused) {
         checkAndRecoverRoom(room).catch(err =>
           console.error(`[rejoin][recovery:error] room=${roomCode}`, err)
         )
       }
     }
+  })
+
+  socket.on('auction:sync_request', async ({ roomCode, userId, token } = {}, ack) => {
+    const sendAck = (payload) => {
+      if (typeof ack === 'function') ack(payload)
+    }
+    const user = await requireSocketUser(token, userId)
+    if (!user || !roomCode) {
+      sendAck({ ok: false, code: 'UNAUTHORIZED', message: 'Unauthorized sync request.' })
+      return
+    }
+    const { data: room } = await supabase.from('rooms').select('*').eq('code', roomCode).single()
+    if (!room) {
+      sendAck({ ok: false, code: 'ROOM_NOT_FOUND', message: 'Room not found.' })
+      return
+    }
+    const snapshot = await roomLockManager.runWithLock(roomCode, async () => {
+      let state = roomStates[roomCode]
+      if (['active', 'paused'].includes(room.status) && (!state || state.lotQueue.length === 0)) {
+        const hydrated = await hydrateAuctionState(roomCode, room)
+        state = hydrated.state
+        state.paused = room.status === 'paused' || state.paused
+      }
+      if (!state) return null
+      return buildAuthoritativeStateSnapshot(roomCode, state)
+    })
+    sendAck({ ok: Boolean(snapshot), state: snapshot })
   })
 
   socket.on('room:leave', ({ roomCode }) => {
@@ -599,16 +694,7 @@ io.on('connection', socket => {
       .select('*, room_teams(*)').eq('code', roomCode).single()
     if (!room || !user || room.admin_id !== user.id) return
 
-    roomStates[roomCode] = {
-      timer: null, advanceTimeout: null, timerId: null,
-      timerValue: 15, currentBid: { amount: 0, teamId: null, teamName: null },
-      lotQueue: [], lotIdx: -1, skips: {}, teamCount: 0, phase: 'main',
-      totalPlayers: 0, soldCount: 0, unsoldCount: 0,
-      currentUnsoldQueue: [],
-      selling: false, timerRunning: false, paused: false,
-      autoPausedNoViewers: false,
-      pauseRequested: false,
-    }
+    roomStates[roomCode] = createFreshRoomState(roomStates[roomCode], { phase: 'main' })
     const state = getState(roomCode)
     state.teamCount = room.room_teams.length
 
@@ -657,72 +743,208 @@ io.on('connection', socket => {
     await advanceLot(roomCode, room)
   })
 
-  socket.on('bid:place', async ({ roomCode, lotId, teamId, amountLakhs, token }) => {
+  socket.on('bid:place', async (payload = {}, ack) => {
+    const sendAck = (response) => {
+      if (typeof ack === 'function') ack(response)
+    }
+
+    const { roomCode, lotId, teamId, incrementLakhs, amountLakhs, expectedVersion, requestId, token } = payload
+    const normalizedRequestId = requestId ? String(requestId).trim() : null
+    if (!roomCode || !lotId || !teamId) {
+      sendAck({ ok: false, code: 'INVALID_PAYLOAD', message: 'Missing required bid parameters.' })
+      return
+    }
+
     const user = await requireSocketUser(token)
-    if (!user) return
-    const { state } = await ensureAuctionState(roomCode, lotId)
-    const lot = state.lotQueue[state.lotIdx]
-    if (!lot || lot.id !== lotId) return
-    if (amountLakhs <= state.currentBid.amount) return
+    if (!user) {
+      sendAck({ ok: false, code: 'UNAUTHORIZED', message: 'Authentication required.' })
+      return
+    }
 
-    const team = await requireOwnedTeam(teamId, user.id)
-    if (!team || team.purse_remaining_lakhs < amountLakhs) return
+    await roomLockManager.runWithLock(roomCode, async () => {
+      const preState = getState(roomCode)
 
-    const { data: room } = await supabase.from('rooms').select('max_overseas,squad_limit').eq('code', roomCode).single()
-    if (lot.player?.is_overseas && team.overseas_count >= (room?.max_overseas || 8)) return
-    if (team.squad_count >= (room?.squad_limit || 25)) return
-    if (state.lastBidder === teamId) return
+      // 1. Idempotency check BEFORE any further awaits or mutations
+      if (normalizedRequestId && preState.processedBidRequests.has(normalizedRequestId)) {
+        const cached = preState.processedBidRequests.get(normalizedRequestId)
+        sendAck({
+          ...cached,
+          duplicate: true,
+          state: buildAuthoritativeStateSnapshot(roomCode, preState),
+        })
+        return
+      }
+      if (normalizedRequestId && preState.inFlightBidRequests.has(normalizedRequestId)) {
+        sendAck({
+          ok: false,
+          code: 'DUPLICATE_IN_FLIGHT',
+          duplicate: true,
+          message: 'Bid request is already being processed.',
+          state: buildAuthoritativeStateSnapshot(roomCode, preState),
+        })
+        return
+      }
 
-    state.lastBidder = teamId
-    state.selling = false
-    state.currentBid = { amount: amountLakhs, teamId, teamName: team.team_name }
-    await supabase.from('bids').insert({ lot_id: lotId, team_id: teamId, amount_lakhs: amountLakhs })
+      if (normalizedRequestId) preState.inFlightBidRequests.add(normalizedRequestId)
+      try {
+        const { state } = await ensureAuctionState(roomCode, lotId)
+        const activeLot = state.lotQueue[state.lotIdx] || null
 
-    io.to(roomCode).emit('auction:bid', {
-      teamId, teamName: team.team_name, amountLakhs, timestamp: Date.now()
+        // Fast zero-DB rejection inside room lock to prevent Supabase RTT pile-up
+        const preCheck = validateBidAgainstState({
+          state,
+          activeLot,
+          payload: { lotId, teamId, incrementLakhs, amountLakhs, expectedVersion },
+        })
+        if (!preCheck.ok) {
+          const rejection = { ok: false, code: preCheck.code, message: preCheck.message }
+          rememberRequestResult(state.processedBidRequests, normalizedRequestId, rejection)
+          sendAck({
+            ...rejection,
+            state: buildAuthoritativeStateSnapshot(roomCode, state),
+          })
+          return
+        }
+
+        const [{ data: room }, team] = await Promise.all([
+          supabase.from('rooms').select('id,status,max_overseas,squad_limit').eq('code', roomCode).single(),
+          requireOwnedTeam(teamId, user.id),
+        ])
+
+        const validation = resolveBidRequest({
+          state,
+          activeLot,
+          team,
+          room,
+          payload: { lotId, teamId, incrementLakhs, amountLakhs, expectedVersion },
+        })
+
+        if (!validation.ok) {
+          const rejection = { ok: false, code: validation.code, message: validation.message }
+          rememberRequestResult(state.processedBidRequests, normalizedRequestId, rejection)
+          sendAck({
+            ...rejection,
+            state: buildAuthoritativeStateSnapshot(roomCode, state),
+          })
+          return
+        }
+
+        const { nextAmount, incrementLakhs: acceptedIncrement } = validation
+        const timestamp = Date.now()
+
+        const { error: insertError } = await supabase
+          .from('bids')
+          .insert({ lot_id: lotId, team_id: teamId, amount_lakhs: nextAmount })
+
+        if (insertError) {
+          console.error(`[auction][bid:insert:error] room=${roomCode} lot=${lotId} team=${teamId}`, insertError)
+          sendAck({
+            ok: false,
+            code: 'DB_ERROR',
+            message: 'Failed to record bid. Please try again.',
+            state: buildAuthoritativeStateSnapshot(roomCode, state),
+          })
+          return
+        }
+
+        // Atomic in-memory commit after DB write succeeded (still inside per-room lock)
+        state.lastBidder = teamId
+        state.selling = false
+        state.currentBid = { amount: nextAmount, teamId, teamName: team.team_name }
+        const stateVersion = bumpStateVersion(state)
+
+        const bidEntry = {
+          lotId,
+          teamId,
+          teamName: team.team_name,
+          amountLakhs: nextAmount,
+          incrementLakhs: acceptedIncrement,
+          requestId: normalizedRequestId,
+          stateVersion,
+          timestamp,
+        }
+        state.bidHistory = [bidEntry, ...(state.bidHistory || [])].slice(0, 10)
+
+        if (state.skips[lotId] && state.skips[lotId].has(teamId)) {
+          state.skips[lotId].delete(teamId)
+        }
+        const validSkips = state.skips[lotId] ? state.skips[lotId].size : 0
+        const requiredSkips = state.teamCount - 1
+
+        const successResponse = {
+          ok: true,
+          bid: bidEntry,
+        }
+        rememberRequestResult(state.processedBidRequests, normalizedRequestId, successResponse)
+
+        io.to(roomCode).emit('auction:bid', {
+          ...bidEntry,
+          skipCount: validSkips,
+        })
+
+        if (validSkips >= requiredSkips && requiredSkips > 0) {
+          clearRoomTimer(state)
+          await sellPlayerUnlocked(roomCode, activeLot, { expectedLotId: lotId })
+        } else {
+          startTimer(roomCode, activeLot)
+        }
+
+        sendAck({
+          ...successResponse,
+          state: buildAuthoritativeStateSnapshot(roomCode, state),
+        })
+      } finally {
+        if (normalizedRequestId) preState.inFlightBidRequests.delete(normalizedRequestId)
+      }
     })
-
-    const requiredSkips = state.teamCount - 1;
-    let validSkips = state.skips[lotId] ? state.skips[lotId].size : 0;
-
-    if (state.skips[lotId] && state.skips[lotId].has(teamId)) {
-      validSkips--;
-      state.skips[lotId].delete(teamId);
-    }
-
-    if (validSkips >= requiredSkips && requiredSkips > 0) {
-      clearRoomTimer(state)
-      await sellPlayer(roomCode, lot)
-    } else {
-      startTimer(roomCode, lot)
-    }
   })
 
-  socket.on('bid:skip', async ({ roomCode, lotId, teamId, token }) => {
+  socket.on('bid:skip', async ({ roomCode, lotId, teamId, token } = {}) => {
+    if (!roomCode || !lotId || !teamId) return
     const user = await requireSocketUser(token)
-    const team = user ? await requireOwnedTeam(teamId, user.id) : null
-    if (!team) return
-    const { state } = await ensureAuctionState(roomCode, lotId)
-    const lot = state.lotQueue[state.lotIdx]
-    if (!lot || lot.id !== lotId) return
-    if (!state.skips[lotId]) state.skips[lotId] = new Set()
-    state.skips[lotId].add(teamId)
+    if (!user) return
 
-    try { await supabase.from('skips').insert({ lot_id: lotId, team_id: teamId }) } catch {}
+    await roomLockManager.runWithLock(roomCode, async () => {
+      const [{ data: room }, team] = await Promise.all([
+        supabase.from('rooms').select('id,status').eq('code', roomCode).single(),
+        requireOwnedTeam(teamId, user.id),
+      ])
+      if (!room || room.status !== 'active' || !team || team.room_id !== room.id) return
 
-    const hasBid = !!state.currentBid.teamId;
-    const requiredSkips = hasBid ? state.teamCount - 1 : state.teamCount;
+      const { state } = await ensureAuctionState(roomCode, lotId)
+      const lot = state.lotQueue[state.lotIdx]
+      if (!lot || lot.status !== 'active' || lot.id !== lotId) return
+      if (state.paused || state.pauseRequested || state.selling) return
+      if (state.lastBidder === teamId || state.currentBid.teamId === teamId) return
 
-    io.to(roomCode).emit('auction:skip', { teamId, skipCount: state.skips[lotId].size, teamCount: state.teamCount })
+      if (!state.skips[lotId]) state.skips[lotId] = new Set()
+      if (state.skips[lotId].has(teamId)) return
 
-    if (state.skips[lotId].size >= requiredSkips) {
-      clearRoomTimer(state)
-      if (hasBid) {
-        await sellPlayer(roomCode, lot)
-      } else {
-        await markUnsold(roomCode)
+      state.skips[lotId].add(teamId)
+      const stateVersion = bumpStateVersion(state)
+
+      try { await supabase.from('skips').insert({ lot_id: lotId, team_id: teamId }) } catch {}
+
+      const hasBid = !!state.currentBid.teamId
+      const requiredSkips = hasBid ? state.teamCount - 1 : state.teamCount
+
+      io.to(roomCode).emit('auction:skip', {
+        lotId,
+        teamId,
+        skipCount: state.skips[lotId].size,
+        teamCount: state.teamCount,
+        stateVersion,
+      })
+
+      if (state.skips[lotId].size >= requiredSkips) {
+        clearRoomTimer(state)
+        if (hasBid) {
+          await sellPlayerUnlocked(roomCode, lot, { expectedLotId: lotId })
+        } else {
+          await markUnsoldUnlocked(roomCode, { expectedLotId: lotId })
+        }
       }
-    }
+    })
   })
 
   socket.on('auction:pause', async ({ roomCode, userId, token }) => {
@@ -756,7 +978,7 @@ io.on('connection', socket => {
       console.error(`[auction][pause:persist:error] room=${roomCode}`, pausePersistError)
     }
     state.pauseRequested = false
-    io.to(roomCode).emit('auction:paused')
+    io.to(roomCode).emit('auction:paused', { stateVersion: bumpStateVersion(state) })
   })
 
   socket.on('auction:resume', async ({ roomCode, userId, token }) => {
@@ -771,7 +993,7 @@ io.on('connection', socket => {
     if (resumePersistError) {
       console.error(`[auction][resume:persist:error] room=${roomCode}`, resumePersistError)
     }
-    io.to(roomCode).emit('auction:resumed')
+    io.to(roomCode).emit('auction:resumed', { stateVersion: bumpStateVersion(state) })
     if (activeLot) {
       // When resuming, always restart the timer from the full duration.
       startTimer(roomCode, activeLot)
@@ -852,16 +1074,13 @@ io.on('connection', socket => {
       return
     }
 
-    roomStates[roomCode] = {
-      timer: null, advanceTimeout: null, timerId: null,
-      timerValue: 15, currentBid: { amount: 0, teamId: null, teamName: null },
-      lotQueue: selectedLots, lotIdx: -1, skips: {}, teamCount: 0, phase: 'unsold_round',
-      totalPlayers: selectedLots.length, soldCount: 0, unsoldCount: 0,
+    roomStates[roomCode] = createFreshRoomState(roomStates[roomCode], {
+      lotQueue: selectedLots,
+      lotIdx: -1,
+      phase: 'unsold_round',
+      totalPlayers: selectedLots.length,
       currentUnsoldQueue: reauctionLotIds,
-      selling: false, timerRunning: false, paused: false, lastBidder: null,
-      autoPausedNoViewers: false,
-      pauseRequested: false,
-    }
+    })
     const newState = getState(roomCode)
     const { data: teams } = await supabase.from('room_teams').select('*').eq('room_id', room.id)
     newState.teamCount = (teams || []).length
@@ -901,14 +1120,15 @@ function startTimer(roomCode, lot, options = {}) {
     return
   }
   clearRoomTimer(state)
-  const timerId = Date.now()
+  const timerId = nextTimerSequence++
+  const activeLotId = lot?.id || null
   state.timerId = timerId
   state.selling = false
   state.timerValue = Math.max(0, Number.isFinite(options.seconds) ? options.seconds : AUCTION_TIMER_SECONDS)
   state.timerStartedAt = new Date(Date.now() - Math.max(0, AUCTION_TIMER_SECONDS - state.timerValue) * 1000).toISOString()
 
   console.log(
-    `[auction][timer:start] room=${roomCode} lot=${lot?.lot_number || 'unknown'} seconds=${state.timerValue} persist=${options.persistStartedAt !== false}`
+    `[auction][timer:start] room=${roomCode} lot=${lot?.lot_number || 'unknown'} timerId=${timerId} seconds=${state.timerValue} persist=${options.persistStartedAt !== false}`
   )
 
   if (options.persistStartedAt !== false && lot?.id) {
@@ -926,7 +1146,11 @@ function startTimer(roomCode, lot, options = {}) {
     if (state.timerId !== timerId) return
     if (state.paused) return
 
-    io.to(roomCode).emit('auction:timer', { seconds: state.timerValue })
+    io.to(roomCode).emit('auction:timer', {
+      seconds: state.timerValue,
+      lotId: activeLotId,
+      stateVersion: state.stateVersion,
+    })
 
     if (state.timerValue <= 0) {
       console.log(
@@ -934,8 +1158,11 @@ function startTimer(roomCode, lot, options = {}) {
       )
       if (state.timerId !== timerId) return
       try {
-        if (state.currentBid.teamId) await sellPlayer(roomCode, lot)
-        else await markUnsold(roomCode)
+        if (state.currentBid.teamId) {
+          await sellPlayer(roomCode, lot, { expectedTimerId: timerId, expectedLotId: activeLotId })
+        } else {
+          await markUnsold(roomCode, { expectedTimerId: timerId, expectedLotId: activeLotId })
+        }
       } catch (error) {
         console.error(`[auction][timer:error] room=${roomCode} lot=${lot?.lot_number || 'unknown'}`, error)
         state.selling = false
@@ -951,8 +1178,9 @@ function startTimer(roomCode, lot, options = {}) {
 }
 
 // ── Sell player ──────────────────────────────────────────────────────────
-async function sellPlayer(roomCode, lot) {
+async function sellPlayerUnlocked(roomCode, lot, options = {}) {
   const state = getState(roomCode)
+  if (options.expectedTimerId !== undefined && state.timerId !== options.expectedTimerId) return
   if (state.selling) return
   clearRoomTimer(state)
   clearAdvanceTimeout(state)
@@ -964,12 +1192,13 @@ async function sellPlayer(roomCode, lot) {
     const { state: hydratedState, activeLot } = await ensureAuctionState(roomCode, lot?.id)
     const resolvedLot = activeLot || lot
     if (!resolvedLot) return
+    if (options.expectedLotId && resolvedLot.id !== options.expectedLotId) return
 
     const { amount, teamId } = hydratedState.currentBid
 
     if (!teamId) {
       state.selling = false
-      return markUnsold(roomCode)
+      return markUnsoldUnlocked(roomCode, { expectedLotId: resolvedLot.id })
     }
 
     if (resolvedLot.status === 'sold') {
@@ -1020,8 +1249,11 @@ async function sellPlayer(roomCode, lot) {
 
     const { data: updatedTeam } = await supabase.from('room_teams').select('*').eq('id', teamId).single()
     state.soldCount = Math.max(state.soldCount + 1, state.soldCount)
+    const stateVersion = bumpStateVersion(state)
 
     io.to(roomCode).emit('auction:sold', {
+      lotId: resolvedLot.id,
+      stateVersion,
       player: resolvedLot.player,
       winnerTeam: updatedTeam || currentTeam,
       finalPrice: amount,
@@ -1040,9 +1272,14 @@ async function sellPlayer(roomCode, lot) {
   }
 }
 
+function sellPlayer(roomCode, lot, options = {}) {
+  return roomLockManager.runWithLock(roomCode, () => sellPlayerUnlocked(roomCode, lot, options))
+}
+
 // ── Mark unsold ──────────────────────────────────────────────────────────
-async function markUnsold(roomCode) {
+async function markUnsoldUnlocked(roomCode, options = {}) {
   const state = getState(roomCode)
+  if (options.expectedTimerId !== undefined && state.timerId !== options.expectedTimerId) return
   if (state.selling) return
   clearRoomTimer(state)
   clearAdvanceTimeout(state)
@@ -1054,6 +1291,7 @@ async function markUnsold(roomCode) {
     const { activeLot } = await ensureAuctionState(roomCode)
     const lot = activeLot || state.lotQueue[state.lotIdx]
     if (!lot) return
+    if (options.expectedLotId && lot.id !== options.expectedLotId) return
 
     if (lot.status === 'unsold') {
       scheduleAdvanceLot(roomCode, 500)
@@ -1070,8 +1308,11 @@ async function markUnsold(roomCode) {
     }
 
     state.unsoldCount++
+    const stateVersion = bumpStateVersion(state)
 
     io.to(roomCode).emit('auction:unsold', {
+      lotId: lot.id,
+      stateVersion,
       player: lot.player,
       lotNumber: lot.lot_number,
       soldCount: state.soldCount,
@@ -1088,114 +1329,134 @@ async function markUnsold(roomCode) {
   }
 }
 
+function markUnsold(roomCode, options = {}) {
+  return roomLockManager.runWithLock(roomCode, () => markUnsoldUnlocked(roomCode, options))
+}
+
 // ── Advance to next lot ──────────────────────────────────────────────────
-async function advanceLot(roomCode, roomArg = null) {
-  const state = getState(roomCode)
-  clearRoomTimer(state)
-  clearAdvanceTimeout(state)
-  if (state.pauseRequested) {
-    state.paused = true
-    state.autoPausedNoViewers = false
-    console.log(`[auction][advance:skip] room=${roomCode} reason=pause_requested`)
-    return
-  }
-  if (!hasAuctionViewers(roomCode)) {
-    state.paused = true
-    state.autoPausedNoViewers = true
-    console.log(`[auction][advance:skip] room=${roomCode} reason=no_viewers`)
-    return
-  }
-  const room = roomArg || await getRoomByCode(roomCode)
-  if (!room) return
+function advanceLot(roomCode, roomArg = null) {
+  return roomLockManager.runWithLock(roomCode, async () => {
+    const state = getState(roomCode)
+    clearRoomTimer(state)
+    clearAdvanceTimeout(state)
+    if (state.pauseRequested) {
+      state.paused = true
+      state.autoPausedNoViewers = false
+      console.log(`[auction][advance:skip] room=${roomCode} reason=pause_requested`)
+      return
+    }
+    if (!hasAuctionViewers(roomCode)) {
+      state.paused = true
+      state.autoPausedNoViewers = true
+      console.log(`[auction][advance:skip] room=${roomCode} reason=no_viewers`)
+      return
+    }
+    const room = roomArg || await getRoomByCode(roomCode)
+    if (!room) return
 
-  if (state.lotQueue.length === 0) {
-    await hydrateAuctionState(roomCode, room)
-  }
+    if (state.lotQueue.length === 0) {
+      await hydrateAuctionState(roomCode, room)
+    }
 
-  state.selling = false
-  state.timerRunning = false
-  state.lastBidder = null
-  state.currentBid = { amount: 0, teamId: null, teamName: null }
+    const activeLot = state.lotQueue.find(l => l.status === 'active')
+    const nextPendingLot = state.lotQueue.find(l => l.status === 'pending')
 
-  const activeLot = state.lotQueue.find(l => l.status === 'active')
-  const nextPendingLot = state.lotQueue.find(l => l.status === 'pending')
-
-  if (activeLot) {
-    return
-  }
-
-  if (!nextPendingLot) {
-    if (state.phase === 'unsold_round') {
-      console.log(`[auction][advance:end-of-round] room=${roomCode} reauction completed. Finishing auction.`)
-      await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode)
-      io.to(roomCode).emit('auction:phase', {
-        phase: 'finished',
-        soldCount: state.soldCount,
-        unsoldCount: state.unsoldCount,
-        totalPlayers: state.totalPlayers,
-      })
+    if (activeLot) {
       return
     }
 
-    const { count: totalUnsoldCount, error: countError } = await supabase.from('auction_lots')
-      .select('id', { count: 'exact', head: true })
-      .eq('room_id', room.id)
-      .eq('status', 'unsold');
+    state.selling = false
+    state.timerRunning = false
+    state.lastBidder = null
+    state.bidHistory = []
+    state.currentBid = { amount: 0, teamId: null, teamName: null }
 
-    if (countError) {
-      console.error(`[auction][advance:end-of-round] Error checking for unsold players room=${roomCode}`, countError);
-      await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode);
-      io.to(roomCode).emit('auction:phase', { phase: 'finished' });
-      return
+    if (!nextPendingLot) {
+      if (state.phase === 'unsold_round') {
+        console.log(`[auction][advance:end-of-round] room=${roomCode} reauction completed. Finishing auction.`)
+        await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode)
+        io.to(roomCode).emit('auction:phase', {
+          phase: 'finished',
+          soldCount: state.soldCount,
+          unsoldCount: state.unsoldCount,
+          totalPlayers: state.totalPlayers,
+        })
+        return
+      }
+
+      const { count: totalUnsoldCount, error: countError } = await supabase.from('auction_lots')
+        .select('id', { count: 'exact', head: true })
+        .eq('room_id', room.id)
+        .eq('status', 'unsold');
+
+      if (countError) {
+        console.error(`[auction][advance:end-of-round] Error checking for unsold players room=${roomCode}`, countError);
+        await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode);
+        io.to(roomCode).emit('auction:phase', { phase: 'finished' });
+        return
+      }
+
+      if ((totalUnsoldCount || 0) > 0) {
+        console.log(`[auction][advance:end-of-round] room=${roomCode} has ${totalUnsoldCount} unsold players. Transitioning to selection.`);
+        await supabase.from('rooms').update({ status: 'unsold_selection' }).eq('code', roomCode);
+        io.to(roomCode).emit('auction:phase', {
+          phase: 'unsold_selection',
+          soldCount: state.soldCount,
+          unsoldCount: state.unsoldCount,
+          totalPlayers: state.totalPlayers,
+        });
+      } else {
+        console.log(`[auction][advance:end-of-round] room=${roomCode} no unsold players. Finishing auction.`);
+        await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode);
+        io.to(roomCode).emit('auction:phase', {
+          phase: 'finished',
+          soldCount: state.soldCount,
+          unsoldCount: state.unsoldCount,
+          totalPlayers: state.totalPlayers,
+        });
+      }
+      return;
     }
 
-    if ((totalUnsoldCount || 0) > 0) {
-      console.log(`[auction][advance:end-of-round] room=${roomCode} has ${totalUnsoldCount} unsold players. Transitioning to selection.`);
-      await supabase.from('rooms').update({ status: 'unsold_selection' }).eq('code', roomCode);
-      io.to(roomCode).emit('auction:phase', {
-        phase: 'unsold_selection',
-        soldCount: state.soldCount,
-        unsoldCount: state.unsoldCount,
-        totalPlayers: state.totalPlayers,
-      });
-    } else {
-      console.log(`[auction][advance:end-of-round] room=${roomCode} no unsold players. Finishing auction.`);
-      await supabase.from('rooms').update({ status: 'finished' }).eq('code', roomCode);
-      io.to(roomCode).emit('auction:phase', {
-        phase: 'finished',
-        soldCount: state.soldCount,
-        unsoldCount: state.unsoldCount,
-        totalPlayers: state.totalPlayers,
-      });
-    }
-    return;
-  }
+    const lot = nextPendingLot
+    state.lotIdx = state.lotQueue.findIndex((queuedLot) => queuedLot.id === lot.id)
+    console.log(
+      `[auction][advance] room=${roomCode} phase=${state.phase} lot=${lot?.lot_number || 'none'} idx=${state.lotIdx} total=${state.lotQueue.length}`
+    )
 
-  const lot = nextPendingLot
-  state.lotIdx = state.lotQueue.findIndex((queuedLot) => queuedLot.id === lot.id)
-  console.log(
-    `[auction][advance] room=${roomCode} phase=${state.phase} lot=${lot?.lot_number || 'none'} idx=${state.lotIdx} total=${state.lotQueue.length}`
-  )
+    lot.status = 'active'
+    lot.started_at = new Date().toISOString()
+    await supabase.from('auction_lots').update({
+      status: lot.status, started_at: lot.started_at
+    }).eq('id', lot.id)
 
-  lot.status = 'active'
-  lot.started_at = new Date().toISOString()
-  await supabase.from('auction_lots').update({
-    status: lot.status, started_at: lot.started_at
-  }).eq('id', lot.id)
+    state.currentBid = { amount: lot.base_price_lakhs, teamId: null, teamName: null }
+    state.lastBidder = null
+    state.bidHistory = []
+    state.skips[lot.id] = new Set()
+    const stateVersion = bumpStateVersion(state)
 
-  state.currentBid.amount = lot.base_price_lakhs
+    io.to(roomCode).emit('auction:player_up', {
+      player: lot.player,
+      lot,
+      lotId: lot.id,
+      lotNumber: lot.lot_number,
+      totalLots: state.totalPlayers,
+      basePriceLakhs: lot.base_price_lakhs,
+      currentBidLakhs: lot.base_price_lakhs,
+      currentLeaderId: null,
+      currentLeaderName: null,
+      stateVersion,
+      timerSeconds: AUCTION_TIMER_SECONDS,
+      skipCount: 0,
+      skippedTeamIds: [],
+      history: [],
+      soldCount: state.soldCount,
+      unsoldCount: state.unsoldCount,
+    })
 
-  io.to(roomCode).emit('auction:player_up', {
-    player: lot.player,
-    lot,
-    lotNumber: lot.lot_number,
-    totalLots: state.totalPlayers,
-    basePriceLakhs: lot.base_price_lakhs,
-    soldCount: state.soldCount,
-    unsoldCount: state.unsoldCount,
+    startTimer(roomCode, lot)
   })
-
-  startTimer(roomCode, lot)
 }
 
 const PORT = process.env.PORT || 3001
@@ -1301,5 +1562,16 @@ app.post('/api/verify-payment', (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`🚀 Auction Arena backend on port ${PORT}`))
+const isClusterWorker = Boolean(
+  cluster.isWorker ||
+  (process.env.NODE_APP_INSTANCE && process.env.NODE_APP_INSTANCE !== '0') ||
+  (process.env.pm_id && process.env.pm_id !== '0' && process.env.exec_mode === 'cluster_mode')
+)
+if (isClusterWorker) {
+  console.error(
+    '🚨 [CRITICAL CONFIG] Auction Arena backend uses in-memory roomStates and MUST run as a SINGLE process (PM2 fork mode, instances: 1). Detected cluster/secondary worker instance — duplicate bids and state desync WILL occur!'
+  )
+}
+
+server.listen(PORT, () => console.log(`🚀 Auction Arena backend on port ${PORT} (pid=${process.pid}, instance=${process.env.NODE_APP_INSTANCE ?? 'single'})`))
 startLoginReminderScheduler(supabase)
