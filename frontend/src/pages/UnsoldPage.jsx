@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getAccessToken, supabase } from '../lib/supabase'
 import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 const fmt = (l) => l >= 100 ? `₹${(l/100).toFixed(2).replace(/\.?0+$/, '')} Cr` : `₹${l} L`
 const ROLES = ['all', 'batsman', 'allrounder', 'bowler', 'wicketkeeper']
@@ -276,7 +277,7 @@ export default function UnsoldPage() {
           ← <span className="hidden sm:inline">Dashboard</span>
         </button>
 
-        <span className="font-bebas text-lg md:text-xl tracking-[3px] text-gold hidden sm:block">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-lg md:text-xl tracking-[3px] text-gold hidden sm:inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <span className="font-mono text-[10px] px-1.5 py-0.5 rounded text-muted hidden sm:block">{code}</span>
         
         <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider"

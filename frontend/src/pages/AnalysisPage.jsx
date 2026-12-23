@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../lib/config'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 const STEPS = ['Parsing all squad data and player statistics…','Evaluating batting depth and opening combinations…','Scoring bowling attack — pace, spin, powerplay, death…','Analysing overseas slot optimization and budget efficiency…','Ranking all teams and generating written insights…']
 const fmt = l => l>=100?`₹${(l/100).toFixed(0)} Cr`:`${l} L`
@@ -137,7 +138,7 @@ export default function AnalysisPage() {
       {phase==='results'&&<Confetti/>}
 
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex gap-2">
           <Link to={`/squads/${code}`} className="text-muted text-sm hover:text-gold transition-colors no-underline">← Squads</Link>
           <Link to={`/export/${code}`} className="btn-outline text-xs no-underline ml-2" style={{padding:'0.5rem 1rem'}}>📊 Export</Link>

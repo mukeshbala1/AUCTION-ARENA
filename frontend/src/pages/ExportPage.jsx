@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { downloadAllSquads, downloadMyTeam } from '../lib/excel'
 import { useStore } from '../store'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 const fmt = l => l>=100?`₹${(l/100).toFixed(0)} Cr`:`₹${l} L`
 
@@ -87,7 +88,7 @@ export default function ExportPage() {
     <div className="min-h-screen bg-bg relative">
 
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <Link to={`/squads/${code}`} className="text-muted text-sm hover:text-gold transition-colors no-underline">← Final Squads</Link>
       </nav>
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getAccessToken, supabase } from '../lib/supabase'
 import { useStore } from '../store'
 import { API_BASE_URL } from '../lib/config'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 const SPORTS = [
   { id:'ipl',      icon:'🏏', label:'IPL Cricket',    color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.4)', isEnabled:true },
@@ -56,7 +57,7 @@ export default function CreateRoomPage() {
   return (
     <div className="min-h-screen bg-bg relative">
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <Link to="/dashboard" className="text-muted text-xs no-underline hover:text-gold transition-colors">← Dashboard</Link>
       </nav>
 

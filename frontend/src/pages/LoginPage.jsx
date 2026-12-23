@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { exchangeCodeForSessionIfPresent, signInWithGoogle } from '../lib/supabase'
 import { useStore } from '../store'
+import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
+import ChristmasLoginView from '../components/christmas/ChristmasLoginView'
 
 export default function LoginPage() {
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const { setUser, setProfile } = useStore()
   const navigate = useNavigate()
+  const christmas = useChristmasTheme()
 
   useEffect(() => {
     let mounted = true
@@ -36,6 +39,23 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setLoading(true)
     try { await signInWithGoogle() } catch { setLoading(false) }
+  }
+
+  const handleJoinCode = () => {
+    if (code.length === 6) navigate(`/join?code=${code}`)
+  }
+
+  if (christmas.active) {
+    return (
+      <ChristmasLoginView
+        mode={christmas.mode}
+        code={code}
+        setCode={setCode}
+        loading={loading}
+        handleGoogle={handleGoogle}
+        onJoinCode={handleJoinCode}
+      />
+    )
   }
 
   const TICKER = ['🔨 Virat Kohli → ₹21 Cr · IPL','🔨 Pardeep Narwal → ₹1.65 Cr · PKL','🔨 Kylian Mbappé → €120M · Football','🔨 Jasprit Bumrah → ₹18 Cr · IPL','🔨 Erling Haaland → €110M · Football','🔨 Rashid Khan → ₹8.5 Cr · IPL']

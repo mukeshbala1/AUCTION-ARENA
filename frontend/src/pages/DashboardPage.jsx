@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, signOut } from '../lib/supabase'
 import { useStore } from '../store'
 import AppFooter from '../components/AppFooter'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', name:'IPL Cricket', full:'Indian Premier League', isComingSoon:false, color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.35)', stats:[['350','Players'],['₹120Cr','Purse'],['8','Overseas']] },
@@ -17,6 +19,7 @@ const DONATION_SUPPORT_URL = 'https://rzp.io/rzp/wPL9hBPr'
 export default function DashboardPage() {
   const { user, profile, setProfile } = useStore()
   const navigate = useNavigate()
+  const christmas = useChristmasTheme()
   const [searchParams] = useSearchParams()
   const [rooms, setRooms] = useState([])
   const [quickStats, setQuickStats] = useState([
@@ -246,7 +249,7 @@ export default function DashboardPage() {
 
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 md:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-lg sm:text-xl md:text-2xl tracking-[2px] sm:tracking-[4px] text-gold whitespace-nowrap">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-lg sm:text-xl md:text-2xl tracking-[2px] sm:tracking-[4px] text-gold whitespace-nowrap inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {profile&&(
             <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full min-w-0" style={{background:'rgba(255,255,255,0.04)',border:'0.5px solid rgba(255,255,255,0.08)'}}>
@@ -264,10 +267,18 @@ export default function DashboardPage() {
       {/* MAIN CONTENT AREA */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-20 sm:pt-24 pb-10 sm:pb-12 flex-1">
         {/* GREETING */}
-        <div className="mb-8 sm:mb-10 anim-1">
-          <div className="text-xs tracking-[2px] uppercase text-gold mb-1">{greeting}</div>
-          <h1 className="font-bebas text-3xl sm:text-4xl md:text-5xl tracking-[2px] sm:tracking-[3px] leading-none mb-1">Welcome back, <span className="text-gold">{profile?.display_name||'Champion'}</span></h1>
-          <p className="text-muted text-xs sm:text-sm">Team <strong className="text-white">{profile?.team_name}</strong> is ready. Choose an arena below.</p>
+        <div className={`mb-8 sm:mb-10 anim-1 ${christmas.active ? 'flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4' : ''}`}>
+          <div>
+            <div className="text-xs tracking-[2px] uppercase text-gold mb-1">{greeting}</div>
+            <h1 className="font-bebas text-3xl sm:text-4xl md:text-5xl tracking-[2px] sm:tracking-[3px] leading-none mb-1">Welcome back, <span className="text-gold">{profile?.display_name||'Champion'}</span></h1>
+            <p className="text-muted text-xs sm:text-sm">Team <strong className="text-white">{profile?.team_name}</strong> is ready. Choose an arena below.</p>
+          </div>
+          {christmas.active && (
+            <div className="xmas-dash-scene pointer-events-none" aria-hidden="true">
+              <img src="/christmas/gift-boxes.png" alt="" className="xmas-dash-gifts xmas-art-shadow" decoding="async" />
+              <img src="/christmas/christmas-tree.png" alt="" className="xmas-dash-tree xmas-art-shadow" decoding="async" />
+            </div>
+          )}
         </div>
 
         {/* QUICK STATS */}
@@ -343,6 +354,7 @@ export default function DashboardPage() {
                   )}
                   <Link to="/join" onClick={(e) => e.stopPropagation()} className="flex-1 py-2.5 rounded-lg text-center text-[11px] sm:text-xs font-semibold text-muted hover:text-white transition-colors no-underline" style={{border:'0.5px solid rgba(255,255,255,0.1)',background:'transparent'}}>Join Room</Link>
                 </div>
+
               </div>
             </div>
           )})}

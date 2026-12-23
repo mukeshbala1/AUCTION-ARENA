@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 const TEAM = [
   {
@@ -45,8 +46,8 @@ export default function AboutPage() {
       <div className="orb" style={{ width: '100vw', height: '70vh', background: 'radial-gradient(ellipse at top, rgba(255,90,0,0.1) 0%, transparent 70%)', top: 0, left: 0, filter: 'blur(100px)', position: 'fixed', zIndex: 0 }} />
 
       <nav className="sticky top-0 z-50 flex items-center justify-between px-6 md:px-12 py-4" style={{ background: 'rgba(10,5,0,0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <Link to="/" className="font-bebas text-xl tracking-[3px] text-white no-underline">
-          AUCTION<span className="text-[#FF5A00]"> ARENA</span>
+        <Link to="/" className="font-bebas text-xl tracking-[3px] text-white no-underline inline-flex items-center">
+          <ChristmasLogoAccent compact />AUCTION<span className="text-[#FF5A00]">&nbsp;ARENA</span>
         </Link>
         <div className="flex items-center gap-6">
           <Link to="/how-it-works" className="text-muted text-xs font-semibold hover:text-white transition-colors no-underline hidden sm:block">How It Works</Link>

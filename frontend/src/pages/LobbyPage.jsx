@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getAccessToken, supabase } from '../lib/supabase'
 import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 export default function LobbyPage() {
   const { code } = useParams()
@@ -131,7 +132,7 @@ export default function LobbyPage() {
 
       {/* ✅ FIXED TOP NAVBAR FOR MOBILE (whitespace-nowrap added to profile badge) */}
       <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-xl sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold shrink-0">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-xl sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold shrink-0 inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         {profile&&(
           <div className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full whitespace-nowrap shrink-0 max-w-[50vw] sm:max-w-none" style={{background:'rgba(255,255,255,0.04)',border:'0.5px solid rgba(255,255,255,0.08)'}}>
             <span className="shrink-0">{profile.avatar_url||'🦁'}</span>

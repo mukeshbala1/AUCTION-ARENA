@@ -1,0 +1,905 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   AUCTION ARENA — CHRISTMAS EDITION 2026 (ISOLATED TEMPORARY THEME LAYER)
+   Scoped strictly under html[data-christmas="day"] & html[data-christmas="night"].
+   When the attribute is absent, ZERO rules affect the original UI.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'XmasScriptFallback';
+  src: local('Snell Roundhand'), local('Zapfino'), local('Apple Chancery'), local('Georgia Italic');
+  font-display: swap;
+}
+
+.xmas-script {
+  font-family: 'Great Vibes', 'XmasScriptFallback', 'Georgia', cursive;
+}
+
+/* ── DAY MODE: Crisp Snowy Blue-Frost Canvas + Layered White/Slate Cards ── */
+html[data-christmas="day"] {
+  --bg: #dce8f5;
+  --card: #ffffff;
+  --card2: #f1f5f9;
+  --border: rgba(15, 35, 65, 0.16);
+  --border2: rgba(15, 35, 65, 0.12);
+  --text: #0f172a;
+  --muted: #475569;
+  --xmas-red: #C41E3A;
+  --xmas-green: #0F6B46;
+  --xmas-gold: #B45309;
+  --xmas-gold-bright: #D97706;
+  --xmas-surface-shadow: 0 12px 30px rgba(15, 35, 65, 0.1), 0 2px 6px rgba(15, 35, 65, 0.05);
+  color-scheme: light;
+}
+
+html[data-christmas="day"] body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(186, 217, 250, 0.72), transparent 46%),
+    radial-gradient(ellipse at 88% 12%, rgba(251, 216, 224, 0.55), transparent 42%),
+    radial-gradient(ellipse at 50% 95%, rgba(190, 230, 212, 0.52), transparent 52%),
+    linear-gradient(180deg, #e5eef8 0%, #dbe6f2 52%, #e0ece7 100%) !important;
+  color: var(--text) !important;
+}
+
+html[data-christmas="day"] body::before {
+  opacity: 0.12;
+}
+
+html[data-christmas="day"] ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+html[data-christmas="day"] ::-webkit-scrollbar-thumb {
+  background: rgba(196, 30, 58, 0.45);
+}
+
+/* Map Tailwind/custom dark surfaces cleanly in Day Mode */
+html[data-christmas="day"] .bg-bg {
+  background-color: transparent !important;
+}
+
+/* Level 1: Primary Cards clearly lifted off the frost canvas */
+html[data-christmas="day"] .glass,
+html[data-christmas="day"] .surface,
+html[data-christmas="day"] .gold-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 35, 65, 0.15) !important;
+  box-shadow: var(--xmas-surface-shadow) !important;
+  color: #0f172a;
+}
+
+html[data-christmas="day"] .gold-card {
+  border-color: rgba(217, 119, 6, 0.42) !important;
+}
+
+html[data-christmas="day"] .glass::before {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(196, 30, 58, 0.65), rgba(217, 164, 24, 0.78), rgba(15, 107, 70, 0.65), transparent);
+}
+
+html[data-christmas="day"] nav,
+html[data-christmas="day"] footer {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(15, 107, 70, 0.22) !important;
+  box-shadow: 0 4px 16px rgba(15, 35, 65, 0.08) !important;
+  color: #0f172a !important;
+}
+
+/* Preserve readable dark ink on snowy background (excluding colored pill/button fills) */
+html[data-christmas="day"] .text-white {
+  color: #0f172a !important;
+}
+html[data-christmas="day"] .text-white\/90 { color: rgba(15, 23, 42, 0.92) !important; }
+html[data-christmas="day"] .text-white\/80 { color: rgba(15, 23, 42, 0.84) !important; }
+html[data-christmas="day"] .text-white\/70 { color: rgba(15, 23, 42, 0.74) !important; }
+html[data-christmas="day"] .text-white\/60 { color: rgba(15, 23, 42, 0.66) !important; }
+html[data-christmas="day"] .text-white\/50 { color: rgba(15, 23, 42, 0.58) !important; }
+html[data-christmas="day"] .text-white\/40 { color: rgba(15, 23, 42, 0.54) !important; }
+html[data-christmas="day"] .text-muted { color: #475569 !important; }
+html[data-christmas="day"] .text-gold { color: #B45309 !important; }
+html[data-christmas="day"] .text-emerald { color: #0F6B46 !important; }
+html[data-christmas="day"] .text-crimson { color: #C41E3A !important; }
+html[data-christmas="day"] .text-\[\#FF5A00\] { color: #C41E3A !important; }
+
+/* Crisp Tailwind white-opacity borders & dividers in Day Mode */
+html[data-christmas="day"] .border-white\/5,
+html[data-christmas="day"] .border-white\/10,
+html[data-christmas="day"] .border-white\/15,
+html[data-christmas="day"] .border-white\/20 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Keep explicit white text on dark/gradient buttons & badges */
+html[data-christmas="day"] .xmas-keep-white,
+html[data-christmas="day"] .xmas-keep-white * {
+  color: #FFFFFF !important;
+}
+html[data-christmas="day"] button[style*="linear-gradient(135deg,#D85A30"],
+html[data-christmas="day"] button[style*="linear-gradient(135deg, rgb(216, 90, 48)"],
+html[data-christmas="day"] button[style*="linear-gradient(135deg,#C41E3A"],
+html[data-christmas="day"] button[style*="linear-gradient(135deg, rgb(196, 30, 58)"],
+html[data-christmas="day"] button[style*="linear-gradient(135deg, rgb(76, 175, 125)"],
+html[data-christmas="day"] button[style*="#0F6B46"] {
+  color: #FFFFFF !important;
+}
+
+/* Level 3: Inputs, selects (with crisp dark chevron), outline buttons */
+html[data-christmas="day"] .aa-input,
+html[data-christmas="day"] .aa-select {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html[data-christmas="day"] .aa-select {
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23334155' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.9rem center !important;
+}
+html[data-christmas="day"] .aa-input::placeholder {
+  color: #64748b !important;
+}
+html[data-christmas="day"] .aa-input:focus,
+html[data-christmas="day"] .aa-select:focus {
+  background-color: #ffffff !important;
+  border-color: #C41E3A !important;
+  box-shadow: 0 0 0 3px rgba(196, 30, 58, 0.14) !important;
+}
+
+html[data-christmas="day"] .btn-outline {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 35, 65, 0.06) !important;
+}
+html[data-christmas="day"] .btn-outline:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+html[data-christmas="day"] .btn-theme {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2) !important;
+}
+html[data-christmas="day"] .btn-theme:hover {
+  background: #C41E3A !important;
+}
+
+/* Visible high-contrast Range Sliders in Day Mode */
+html[data-christmas="day"] input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+}
+html[data-christmas="day"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+}
+html[data-christmas="day"] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin-top: -7px;
+  border-radius: 50% !important;
+  background: #C41E3A !important;
+  border: 2.5px solid #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(196, 30, 58, 0.35) !important;
+  cursor: pointer;
+}
+html[data-christmas="day"] input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+}
+html[data-christmas="day"] input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #C41E3A;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+}
+
+/* Auction / Re-Auction day-mode readability for inline dark translucent panels */
+html[data-christmas="day"] .xmas-auction-shell > div:first-child {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid rgba(15, 107, 70, 0.22) !important;
+  box-shadow: 0 4px 16px rgba(15, 35, 65, 0.08) !important;
+}
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(0, 0, 0, 0.2)"],
+html[data-christmas="day"] .xmas-auction-shell [style*="background:rgba(0,0,0,0.2)"],
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(0, 0, 0, 0.15)"],
+html[data-christmas="day"] .xmas-auction-shell [style*="background:rgba(0,0,0,0.15)"] {
+  background: #e8eef6 !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(255, 255, 255, 0.02)"],
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(255, 255, 255, 0.03)"],
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(255, 255, 255, 0.04)"] {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05) !important;
+}
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgba(7, 7, 14, 0.98)"] {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-top: 1px solid rgba(15, 107, 70, 0.22) !important;
+}
+html[data-christmas="day"] .xmas-auction-shell [style*="background: rgb(19, 19, 31)"] {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html[data-christmas="day"] .xmas-auction-shell .text-bg {
+  color: #1a1200 !important;
+}
+
+/* Dashboard / Cards / All-Pages dark inline surface overrides in Day Mode */
+html[data-christmas="day"] [style*="background: rgb(19, 19, 31)"],
+html[data-christmas="day"] [style*="background: rgb(20, 10, 0)"],
+html[data-christmas="day"] [style*="background: rgb(14, 14, 26)"] {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 35, 65, 0.16) !important;
+  box-shadow: 0 10px 28px rgba(15, 35, 65, 0.09) !important;
+  color: #0f172a;
+}
+html[data-christmas="day"] [style*="background: rgba(7, 7, 14"],
+html[data-christmas="day"] [style*="background: rgba(10, 5, 0"] {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(15, 107, 70, 0.22) !important;
+}
+
+/* Level 2: Nested inner boxes / rows / inactive option tiles clearly separated inside white cards */
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.02)"],
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.03)"],
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.04)"],
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.05)"],
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.06)"] {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.07)"],
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.08)"] {
+  background: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-christmas="day"] [style*="background: rgba(0, 0, 0, 0.2)"],
+html[data-christmas="day"] [style*="background: rgba(0, 0, 0, 0.15)"],
+html[data-christmas="day"] [style*="background: rgba(0, 0, 0, 0.3)"] {
+  background: #e8eef6 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Keep disabled sport/option tiles legible in Day Mode (not washed out) */
+html[data-christmas="day"] .surface button:disabled {
+  opacity: 0.88 !important;
+}
+
+/* Active gold/amber selection tiles (e.g., IPL Cricket, Shuffled/Serial, active filters) */
+html[data-christmas="day"] [style*="background: rgba(242, 166, 35, 0.12)"],
+html[data-christmas="day"] [style*="background: rgba(242, 166, 35, 0.06)"],
+html[data-christmas="day"] [style*="background: rgba(242, 166, 35, 0.08)"],
+html[data-christmas="day"] [style*="background: rgba(242, 166, 35, 0.15)"] {
+  background: #fff7e0 !important;
+  border: 1.5px solid #d97706 !important;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.16) !important;
+}
+
+/* Crisp inline dividers in Day Mode */
+html[data-christmas="day"] [style*="border-bottom: 0.5px solid rgba(255, 255, 255"],
+html[data-christmas="day"] [style*="border-bottom: 1px solid rgba(255, 255, 255"] {
+  border-bottom-color: #cbd5e1 !important;
+}
+html[data-christmas="day"] [style*="border-top: 0.5px solid rgba(255, 255, 255"],
+html[data-christmas="day"] [style*="border-top: 1px solid rgba(255, 255, 255"] {
+  border-top-color: #cbd5e1 !important;
+}
+html[data-christmas="day"] [style*="border-color: rgba(255, 255, 255"],
+html[data-christmas="day"] [style*="border: 0.5px solid rgba(255, 255, 255"],
+html[data-christmas="day"] [style*="border: 1px solid rgba(255, 255, 255"] {
+  border-color: #cbd5e1 !important;
+}
+
+/* Readable Day Mode badges & inline muted/accent colors */
+html[data-christmas="day"] [style*="color: rgb(255, 184, 159)"] {
+  color: #9f1239 !important;
+  background: #ffe4e6 !important;
+  border: 1px solid #fb7185 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(232, 226, 217)"] {
+  color: #0f172a !important;
+}
+html[data-christmas="day"] [style*="color: rgb(122, 120, 112)"],
+html[data-christmas="day"] [style*="color: rgb(184, 182, 174)"],
+html[data-christmas="day"] [style*="color: rgb(85, 85, 85)"] {
+  color: #475569 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(109, 207, 160)"],
+html[data-christmas="day"] [style*="color: rgb(76, 175, 125)"] {
+  color: #0F6B46 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(138, 188, 232)"] {
+  color: #1d4ed8 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(242, 166, 35)"] {
+  color: #b45309 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(240, 112, 80)"] {
+  color: #b91c1c !important;
+}
+html[data-christmas="day"] [style*="background: rgba(242, 166, 35, 0.2)"] {
+  background: rgba(217, 119, 6, 0.38) !important;
+}
+
+/* Keep the AuctionStatusBanner pill legible in Day Mode (crimson warning pill) */
+html[data-christmas="day"] .auction-marquee-track,
+html[data-christmas="day"] .auction-marquee-track * {
+  color: #9f1239 !important;
+}
+
+html[data-christmas="day"] .xmas-overlay-card {
+  background: linear-gradient(180deg, #ffffff 0%, #eef5fc 100%) !important;
+  border: 1px solid rgba(15, 35, 65, 0.16) !important;
+  color: #0f172a !important;
+}
+
+/* Night mode dark inline surface overrides across all pages */
+html[data-christmas="night"] [style*="background: rgb(19, 19, 31)"],
+html[data-christmas="night"] [style*="background: rgb(20, 10, 0)"] {
+  background: rgba(10, 26, 52, 0.88) !important;
+  border-color: rgba(245, 196, 81, 0.22) !important;
+}
+html[data-christmas="night"] [style*="background: rgba(10, 5, 0"] {
+  background: rgba(5, 15, 34, 0.88) !important;
+  border-color: rgba(245, 196, 81, 0.18) !important;
+}
+
+/* Preserve semantic dark-text on gold primary buttons */
+html[data-christmas="day"] a[style*="color: rgb(7, 7, 14)"],
+html[data-christmas="day"] button[style*="color: rgb(7, 7, 14)"] {
+  color: #0f172a !important;
+}
+
+/* ── NIGHT MODE: Deep Midnight Navy + Glowing Gold + Stars + Snow ────────── */
+html[data-christmas="night"] {
+  --bg: #061229;
+  --card: rgba(11, 27, 54, 0.82);
+  --card2: rgba(16, 37, 72, 0.88);
+  --border: rgba(245, 196, 81, 0.25);
+  --border2: rgba(148, 184, 232, 0.12);
+  --text: #F4F7FF;
+  --muted: #A7B8D3;
+  --xmas-red: #D93848;
+  --xmas-green: #2FA878;
+  --xmas-gold: #F5C451;
+  --xmas-gold-bright: #FFE08A;
+  color-scheme: dark;
+}
+
+html[data-christmas="night"] body {
+  background:
+    radial-gradient(ellipse at 82% 10%, rgba(245, 226, 174, 0.14), transparent 36%),
+    radial-gradient(ellipse at 18% 18%, rgba(45, 104, 184, 0.2), transparent 44%),
+    radial-gradient(ellipse at 50% 100%, rgba(18, 66, 112, 0.35), transparent 55%),
+    linear-gradient(180deg, #040d1e 0%, #081a36 52%, #06142c 100%) !important;
+  color: var(--text) !important;
+}
+
+html[data-christmas="night"] .bg-bg {
+  background-color: transparent !important;
+}
+
+html[data-christmas="night"] .glass,
+html[data-christmas="night"] .surface,
+html[data-christmas="night"] .gold-card {
+  background: rgba(10, 26, 52, 0.76) !important;
+  border-color: rgba(245, 196, 81, 0.22) !important;
+  box-shadow: 0 12px 38px rgba(2, 8, 22, 0.55) !important;
+}
+
+html[data-christmas="night"] .glass::before {
+  background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.55), rgba(255, 238, 173, 0.65), rgba(47, 168, 120, 0.45), transparent);
+}
+
+html[data-christmas="night"] nav,
+html[data-christmas="night"] footer {
+  background: rgba(5, 15, 34, 0.88) !important;
+  border-color: rgba(245, 196, 81, 0.18) !important;
+}
+
+html[data-christmas="night"] .text-muted { color: #A7B8D3 !important; }
+html[data-christmas="night"] .text-gold { color: #F5C451 !important; }
+html[data-christmas="night"] .text-\[\#FF5A00\] { color: #F5C451 !important; }
+html[data-christmas="night"] .xmas-overlay-card {
+  background: linear-gradient(180deg, #0c2142 0%, #07152c 100%) !important;
+}
+
+html[data-christmas="night"] .xmas-auction-shell > div:first-child {
+  background: rgba(5, 16, 36, 0.94) !important;
+  border-bottom-color: rgba(245, 196, 81, 0.2) !important;
+}
+
+/* ── Global Hanging Fairy Lights ─────────────────────────────────────────── */
+.xmas-lights-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.xmas-lights-wire {
+  position: absolute;
+  top: 0;
+  left: -2%;
+  right: -2%;
+  height: 10px;
+  border-bottom: 1.5px solid rgba(20, 48, 36, 0.55);
+  border-radius: 0 0 50% 50%;
+}
+
+html[data-christmas="night"] .xmas-lights-wire {
+  border-bottom-color: rgba(180, 200, 230, 0.28);
+}
+
+.xmas-bulb {
+  position: relative;
+  top: 6px;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 55% 55%;
+  animation: xmasBulbTwinkle 2.6s ease-in-out infinite;
+}
+
+.xmas-bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 1.5px;
+  width: 4px;
+  height: 3px;
+  background: #2f3a34;
+  border-radius: 1px;
+}
+
+.xmas-bulb-red    { background: #e63946; box-shadow: 0 0 8px rgba(230, 57, 70, 0.75); }
+.xmas-bulb-gold   { background: #f5c451; box-shadow: 0 0 9px rgba(245, 196, 81, 0.85); }
+.xmas-bulb-green  { background: #2a9d6a; box-shadow: 0 0 8px rgba(42, 157, 106, 0.75); }
+.xmas-bulb-blue   { background: #64b5f6; box-shadow: 0 0 8px rgba(100, 181, 246, 0.75); }
+
+html[data-christmas="day"] .xmas-bulb { opacity: 0.78; }
+html[data-christmas="night"] .xmas-bulb { opacity: 0.95; }
+
+@keyframes xmasBulbTwinkle {
+  0%, 100% { opacity: 0.58; transform: scale(0.95); }
+  50%      { opacity: 1;    transform: scale(1.06); }
+}
+
+/* ── Subtle Snowfall & Stars (GPU transform + opacity only) ──────────────── */
+.xmas-sky-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.xmas-moon-glow {
+  position: fixed;
+  top: -60px;
+  right: 8%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 241, 196, 0.22) 0%, rgba(255, 241, 196, 0.06) 42%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.xmas-star {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #fff6d6;
+  box-shadow: 0 0 6px rgba(255, 232, 156, 0.8);
+  animation: xmasStarTwinkle 3.8s ease-in-out infinite;
+}
+
+@keyframes xmasStarTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50%      { opacity: 0.95; transform: scale(1.25); }
+}
+
+.xmas-snowflake {
+  position: absolute;
+  top: -16px;
+  border-radius: 50%;
+  animation-name: xmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+html[data-christmas="day"] .xmas-snowflake {
+  background: rgba(125, 173, 224, 0.55);
+  box-shadow: 0 0 4px rgba(175, 212, 248, 0.65);
+}
+
+html[data-christmas="night"] .xmas-snowflake {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.6);
+}
+
+@keyframes xmasSnowFall {
+  0%   { transform: translate3d(0, -2vh, 0); opacity: 0; }
+  10%  { opacity: 0.9; }
+  90%  { opacity: 0.8; }
+  100% { transform: translate3d(28px, 105vh, 0); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .xmas-snowflake-desktop-only { display: none; }
+  .xmas-bulb:nth-child(even) { display: none; }
+}
+
+/* ── SANTA SLEIGH RIGHT → LEFT FLYING ANIMATION (~2.0s, single run) ──────── */
+.xmas-santa-stage {
+  position: relative;
+  width: 100%;
+  height: 78px;
+  margin-bottom: 6px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 25;
+}
+
+@media (max-width: 767px) {
+  .xmas-santa-stage {
+    height: 60px;
+    margin-bottom: 4px;
+  }
+}
+
+.xmas-santa-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-santa-runner {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  will-change: transform, opacity;
+  animation: xmasSantaFlyLeft 2.05s cubic-bezier(0.22, 0.61, 0.36, 1) 1 forwards;
+}
+
+.xmas-santa-img {
+  height: 70px;
+  width: auto;
+  max-width: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+
+@media (max-width: 767px) {
+  .xmas-santa-img {
+    height: 52px;
+  }
+}
+
+.xmas-santa-trail {
+  width: 90px;
+  height: 22px;
+  margin-left: -18px;
+  background: radial-gradient(ellipse at left, rgba(255, 224, 128, 0.72), rgba(245, 196, 81, 0.25) 55%, transparent 80%);
+  filter: blur(2px);
+}
+
+.xmas-santa-sparkle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe99c;
+  box-shadow: 0 0 8px rgba(245, 196, 81, 0.95);
+  animation: xmasSparklePop 0.65s ease-in-out infinite;
+}
+
+@keyframes xmasSantaFlyLeft {
+  0% {
+    transform: translate3d(102vw, 6px, 0) scale(0.95);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate3d(52vw, -5px, 0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate3d(16vw, 4px, 0) scale(1);
+    opacity: 1;
+  }
+  82% {
+    transform: translate3d(-45%, -3px, 0) scale(0.98);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-125%, 6px, 0) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes xmasSparklePop {
+  0%, 100% { transform: scale(0.5); opacity: 0.35; }
+  50%      { transform: scale(1.25); opacity: 1; }
+}
+
+/* ── SOLD Confetti, UNSOLD Snow, Completion Fireworks ────────────────────── */
+.xmas-confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.xmas-confetti {
+  position: absolute;
+  top: -10px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  animation: xmasConfettiFall 2.1s ease-out forwards;
+}
+
+@keyframes xmasConfettiFall {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--drift, 24px), 340px, 0) rotate(320deg); opacity: 0; }
+}
+
+.xmas-gift-wrap {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.xmas-gift-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 196, 81, 0.65) 0%, rgba(245, 196, 81, 0.18) 45%, transparent 72%);
+  animation: xmasGiftHalo 1.1s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes xmasGiftHalo {
+  0%   { transform: scale(0.35); opacity: 0; }
+  45%  { opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0.7; }
+}
+
+.xmas-gift-pop {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  object-fit: contain;
+  animation: xmasGiftOpen 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  filter: drop-shadow(0 12px 24px rgba(245, 196, 81, 0.42));
+}
+
+@keyframes xmasGiftOpen {
+  0%   { transform: scale(0.42) translateY(22px) rotate(-6deg); opacity: 0; }
+  55%  { transform: scale(1.12) translateY(-8px) rotate(3deg); opacity: 1; }
+  78%  { transform: scale(0.96) translateY(2px) rotate(-1deg); opacity: 1; }
+  100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+}
+
+.xmas-snowman-img {
+  position: relative;
+  width: 98px;
+  height: 98px;
+  object-fit: contain;
+  margin: 0 auto 6px;
+  animation: xmasSnowmanSway 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(100, 149, 237, 0.3));
+}
+
+@keyframes xmasSnowmanSway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50%      { transform: rotate(2.5deg); }
+}
+
+.xmas-firework {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    0 -36px 0 #f5c451,
+    25px -25px 0 #e63946,
+    36px 0 0 #ffe599,
+    25px 25px 0 #2fa878,
+    0 36px 0 #f5c451,
+    -25px 25px 0 #e63946,
+    -36px 0 0 #ffe599,
+    -25px -25px 0 #2fa878;
+  animation: xmasFireworkBurst 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes xmasFireworkBurst {
+  0%   { transform: scale(0.15); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+
+/* ── Festive Christmas Tree & Gift Boxes (Landing, Dashboard & Corners) ──── */
+.xmas-art-shadow {
+  filter: drop-shadow(0 12px 24px rgba(15, 35, 65, 0.22));
+}
+html[data-christmas="night"] .xmas-art-shadow,
+html[data-christmas="night"] .xmas-corner-tree,
+html[data-christmas="night"] .xmas-corner-gifts,
+html[data-christmas="night"] .xmas-hero-tree,
+html[data-christmas="night"] .xmas-hero-gifts {
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(245, 196, 81, 0.16));
+}
+
+/* Landing Hero framing (desktop/laptop) */
+.xmas-hero-tree {
+  display: none;
+  position: absolute;
+  left: max(0.5rem, 2vw);
+  bottom: 2.2rem;
+  height: clamp(230px, 34vh, 360px);
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 14px 28px rgba(15, 35, 65, 0.22));
+}
+.xmas-hero-gifts {
+  display: none;
+  position: absolute;
+  right: max(0.75rem, 2.5vw);
+  bottom: 2.4rem;
+  width: clamp(200px, 21vw, 310px);
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 14px 28px rgba(15, 35, 65, 0.22));
+}
+@media (min-width: 1024px) {
+  .xmas-hero-tree,
+  .xmas-hero-gifts {
+    display: block;
+  }
+}
+
+/* Dashboard Greeting Scene (visible on desktop & mobile) */
+.xmas-dash-scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  margin-bottom: -0.35rem;
+}
+.xmas-dash-tree {
+  height: 118px;
+  width: auto;
+  object-fit: contain;
+}
+.xmas-dash-gifts {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+@media (min-width: 768px) {
+  .xmas-dash-tree {
+    height: 162px;
+  }
+  .xmas-dash-gifts {
+    height: 70px;
+  }
+}
+
+/* Global Corner Tree & Gift Boxes on interior pages (never blocks clicks) */
+.xmas-corner-tree {
+  display: none;
+  position: fixed;
+  left: 10px;
+  bottom: 8px;
+  height: clamp(135px, 19vh, 210px);
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.94;
+  filter: drop-shadow(0 10px 22px rgba(15, 35, 65, 0.22));
+}
+.xmas-corner-gifts {
+  display: none;
+  position: fixed;
+  right: 14px;
+  bottom: 8px;
+  width: clamp(140px, 14vw, 220px);
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.94;
+  filter: drop-shadow(0 10px 22px rgba(15, 35, 65, 0.22));
+}
+@media (min-width: 1024px) {
+  .xmas-corner-tree,
+  .xmas-corner-gifts {
+    display: block;
+  }
+  .xmas-corner-auction {
+    display: none;
+  }
+}
+@media (min-width: 1380px) {
+  .xmas-corner-auction {
+    display: block;
+    opacity: 0.85;
+  }
+  .xmas-corner-tree.xmas-corner-auction {
+    height: 135px;
+    left: 6px;
+    bottom: 6px;
+  }
+  .xmas-corner-gifts.xmas-corner-auction {
+    width: 138px;
+    right: 6px;
+    bottom: 6px;
+  }
+}
+
+/* ── Reduced Motion Accessibility ────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb,
+  .xmas-star,
+  .xmas-snowflake,
+  .xmas-santa-runner,
+  .xmas-santa-sparkle,
+  .xmas-confetti,
+  .xmas-gift-pop,
+  .xmas-snowman-img,
+  .xmas-firework {
+    animation: none !important;
+  }
+  .xmas-santa-stage {
+    display: none !important;
+  }
+}

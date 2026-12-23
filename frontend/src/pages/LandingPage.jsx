@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', tag:'IPL Cricket', name:'Indian Premier\nLeague', color:'#FF5A00', glow:'rgba(255,90,0,0.15)', border:'rgba(255,90,0,0.3)',
@@ -86,6 +88,7 @@ export default function LandingPage() {
   const [code, setCode] = useState('')
   const { setUser, setProfile } = useStore()
   const navigate = useNavigate()
+  const christmas = useChristmasTheme()
   const join = () => {
     const roomCode = code.trim().toUpperCase()
     if (roomCode.length === 6) navigate(`/join?code=${roomCode}`)
@@ -223,7 +226,7 @@ export default function LandingPage() {
       {/* NAV */}
       <nav className="landing-nav fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 md:px-10 py-3.5 sm:py-5"
            style={{background:'rgba(10,5,0,0.7)',backdropFilter:'blur(24px)',borderBottom:'1px solid rgba(255,255,255,0.05)'}}>
-        <span className="font-bebas text-xl sm:text-2xl tracking-[2px] sm:tracking-[4px] text-white">AUCTION<span className="text-[#FF5A00]"> ARENA</span></span>
+        <span className="font-bebas text-xl sm:text-2xl tracking-[2px] sm:tracking-[4px] text-white inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-[#FF5A00]">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-4 md:gap-8">
           <a href="#sports" className="text-muted text-xs font-semibold tracking-wide hover:text-white transition-colors hidden sm:block">Arenas</a>
           <a href="#features" className="text-muted text-xs font-semibold tracking-wide hover:text-white transition-colors hidden sm:block">Features</a>
@@ -235,7 +238,26 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section className="relative z-10 min-h-screen flex flex-col items-center justify-start md:justify-center text-center px-4 sm:px-6 pt-24 sm:pt-28 md:pt-32 pb-12">
+      <section className="relative z-10 min-h-screen flex flex-col items-center justify-start md:justify-center text-center px-4 sm:px-6 pt-24 sm:pt-28 md:pt-32 pb-12 overflow-x-clip">
+
+        {christmas.active && (
+          <>
+            <img
+              src="/christmas/christmas-tree.png"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className="xmas-hero-tree"
+            />
+            <img
+              src="/christmas/gift-boxes.png"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className="xmas-hero-gifts"
+            />
+          </>
+        )}
 
         {showDonationThankYou && (
           <div
@@ -282,6 +304,12 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-20 w-full max-w-5xl mx-auto anim-5 px-4 pb-20">
+          {christmas.active && (
+            <div className="flex lg:hidden items-end justify-center gap-3 mb-8 pointer-events-none" aria-hidden="true">
+              <img src="/christmas/christmas-tree.png" alt="" className="h-32 sm:h-40 w-auto object-contain xmas-art-shadow" decoding="async" />
+              <img src="/christmas/gift-boxes.png" alt="" className="h-14 sm:h-16 w-auto object-contain xmas-art-shadow" decoding="async" />
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-center opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
              <span className="font-bebas text-2xl tracking-widest text-white">350+ PLAYERS</span>
              <span className="font-bebas text-2xl tracking-widest text-white">10 TEAMS</span>

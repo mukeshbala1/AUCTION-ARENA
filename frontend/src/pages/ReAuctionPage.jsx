@@ -7,6 +7,10 @@ import { setMuted, primeAnnouncements, announcePlayer, announceBid, announceMyBi
 import { createBidRequestId, isValidIncrement, mergeBidHistory } from '../lib/bidRules'
 import AuctionStatusBanner from '../components/AuctionStatusBanner'
 import useAuctionConnectionStatus from '../hooks/useAuctionConnectionStatus'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import SantaSleighAnimation from '../components/christmas/SantaSleighAnimation'
+import { SoldChristmasEffect, UnsoldChristmasEffect, CompletionChristmasEffect } from '../components/christmas/ChristmasOverlayEffects'
+import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 
 const BID_ACK_TIMEOUT_MS = 6000
 const SYNC_ACK_TIMEOUT_MS = 6000
@@ -256,6 +260,7 @@ export default function ReAuctionPage() {
   const resyncInFlightRef = useRef(false)
 
   const isAdmin = room?.admin_id === user?.id || myTeam?.user_id === room?.admin_id && myTeam?.user_id === user?.id
+  const christmas = useChristmasTheme()
 
   const releaseBidLock = (expectedRequestId = null) => {
     if (
@@ -970,13 +975,13 @@ export default function ReAuctionPage() {
   }
 
   return (
-    <div className="h-screen bg-bg flex flex-col overflow-hidden relative">
+    <div className={`h-screen bg-bg flex flex-col overflow-hidden relative ${christmas.active ? 'xmas-auction-shell' : ''}`}>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-y-2 px-3 py-2 flex-shrink-0 relative z-10"
            style={{background:'rgba(7,7,14,0.95)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
         
         <div className="flex items-center justify-between w-full md:w-auto md:justify-start gap-2">
-          <span className="font-bebas text-xl tracking-[3px] text-crimson">RE-AUCTION<span className="text-white hidden sm:inline"> ROUND</span></span>
+          <span className="font-bebas text-xl tracking-[3px] text-crimson inline-flex items-center"><ChristmasLogoAccent compact />RE-AUCTION<span className="text-white hidden sm:inline">&nbsp;ROUND</span></span>
           <button onClick={()=>navigate('/dashboard')} className="text-[10px] px-2 py-1.5 rounded-lg text-muted whitespace-nowrap md:hidden"
                   style={{border:'0.5px solid rgba(255,255,255,0.08)'}}>← Dashboard</button>
         </div>
@@ -1029,7 +1034,8 @@ export default function ReAuctionPage() {
             setExpandedTeam={setExpandedTeam}
           />
         </div>
-        <div className="overflow-y-auto flex flex-col items-center justify-start px-6 py-5 custom-scrollbar">
+        <div className="overflow-y-auto flex flex-col items-center justify-start px-6 py-5 custom-scrollbar relative">
+          <SantaSleighAnimation lotId={lot?.id} />
           <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} />
           <div className="w-full max-w-[460px]"><PlayerCard compact={false}/></div>
         </div>
@@ -1062,7 +1068,8 @@ export default function ReAuctionPage() {
       </div>
 
       <div className="flex md:hidden flex-col flex-1 overflow-hidden relative z-10">
-        <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div className="flex-1 overflow-y-auto custom-scrollbar relative">
+          <SantaSleighAnimation lotId={lot?.id} />
           <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} mobile />
           {mobileTab==='player' && <div className="px-3 py-3"><PlayerCard compact={true}/></div>}
 
@@ -1171,22 +1178,22 @@ export default function ReAuctionPage() {
       {soldOverlay && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
              style={{background:'rgba(0,0,0,0.85)',backdropFilter:'blur(8px)'}}>
-          <div className="text-center p-8 rounded-3xl w-full"
+          <div className="text-center p-8 rounded-3xl w-full relative overflow-hidden xmas-overlay-card"
                style={{background:'#13131f',border:`1px solid ${soldOverlay.team?'rgba(76,175,125,0.4)':'rgba(216,90,48,0.4)'}`,animation:'soldPop 0.5s ease both',maxWidth:380}}>
             {soldOverlay.team ? (
               <>
-                <div className="text-5xl mb-3">🔨</div>
-                <div className="font-bebas text-5xl tracking-[5px] text-emerald mb-2">SOLD!</div>
-                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
-                <p className="text-muted text-sm mb-1">Goes to <strong className="text-white">{soldOverlay.team?.team_name}</strong></p>
-                <div className="font-bebas text-4xl text-gold tracking-[2px]">{fmt(soldOverlay.price)}</div>
+                {christmas.active ? <SoldChristmasEffect /> : <div className="text-5xl mb-3">🔨</div>}
+                <div className="font-bebas text-5xl tracking-[5px] text-emerald mb-2 relative z-10">SOLD!</div>
+                <div className="font-bebas text-3xl tracking-[2px] mb-3 relative z-10">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
+                <p className="text-muted text-sm mb-1 relative z-10">Goes to <strong className="text-white">{soldOverlay.team?.team_name}</strong></p>
+                <div className="font-bebas text-4xl text-gold tracking-[2px] relative z-10">{fmt(soldOverlay.price)}</div>
               </>
             ) : (
               <>
-                <div className="text-5xl mb-3">❌</div>
-                <div className="font-bebas text-5xl tracking-[5px] mb-2" style={{color:'#D85A30'}}>UNSOLD!</div>
-                <div className="font-bebas text-3xl tracking-[2px] mb-3">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
-                <p className="text-muted text-sm">No bids — moving on</p>
+                {christmas.active ? <UnsoldChristmasEffect /> : <div className="text-5xl mb-3">❌</div>}
+                <div className="font-bebas text-5xl tracking-[5px] mb-2 relative z-10" style={{color:'#D85A30'}}>UNSOLD!</div>
+                <div className="font-bebas text-3xl tracking-[2px] mb-3 relative z-10">{soldOverlay.player?.name}{soldOverlay.player?.is_overseas ? ' ✈️' : ''}</div>
+                <p className="text-muted text-sm relative z-10">No bids — moving on</p>
               </>
             )}
             <div className="mt-4 flex justify-center gap-3 flex-wrap">
@@ -1229,8 +1236,9 @@ export default function ReAuctionPage() {
       {phase==='finished' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
              style={{background:'rgba(0,0,0,0.9)',backdropFilter:'blur(8px)'}}>
-          <div className="text-center p-10 rounded-3xl" style={{background:'#13131f',border:'1px solid rgba(242,166,35,0.4)',maxWidth:380}}>
-            <div className="text-5xl mb-3">🏆</div>
+          <div className="text-center p-10 rounded-3xl relative overflow-hidden xmas-overlay-card" style={{background:'#13131f',border:'1px solid rgba(242,166,35,0.4)',maxWidth:380}}>
+            <CompletionChristmasEffect />
+            <div className="text-5xl mb-3 relative z-10">🏆</div>
             <div className="font-bebas text-4xl tracking-[3px] text-gold mb-2">Auction Complete!</div>
             <div className="flex justify-center gap-4 mb-4">
               <span className="text-sm font-bold" style={{color:'#4CAF7D'}}>✓ {soldCount} Sold</span>

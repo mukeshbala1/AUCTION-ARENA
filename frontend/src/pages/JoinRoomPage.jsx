@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { API_BASE_URL } from '../lib/config'
 import { getAccessToken } from '../lib/supabase'
+import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
 export default function JoinRoomPage() {
   const [params] = useSearchParams()
@@ -83,7 +84,7 @@ export default function JoinRoomPage() {
      
 
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold">AUCTION<span className="text-white"> ARENA</span></span>
+        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
       </nav>
 
       <div className="relative z-10 w-full max-w-md mt-16">
