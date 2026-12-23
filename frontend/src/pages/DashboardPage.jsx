@@ -275,8 +275,8 @@ export default function DashboardPage() {
           </div>
           {christmas.active && (
             <div className="xmas-dash-scene pointer-events-none" aria-hidden="true">
-              <img src="/christmas/gift-boxes.png" alt="" className="xmas-dash-gifts xmas-art-shadow" decoding="async" />
-              <img src="/christmas/christmas-tree.png" alt="" className="xmas-dash-tree xmas-art-shadow" decoding="async" />
+              <img src="/christmas/gift-stack-trio.png" alt="" className="xmas-dash-gifts-tall xmas-art-shadow" decoding="async" />
+              <img src="/christmas/tree-white-gold.png" alt="" className="xmas-dash-tree xmas-art-shadow" decoding="async" />
             </div>
           )}
         </div>

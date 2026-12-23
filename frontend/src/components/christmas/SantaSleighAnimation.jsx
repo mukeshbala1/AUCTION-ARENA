@@ -34,7 +34,7 @@ export default function SantaSleighAnimation({ lotId, triggerNonce = null }) {
     clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       setIsFlying(false)
-    }, 2200)
+    }, 4500)
 
     return () => {
       clearTimeout(timerRef.current)

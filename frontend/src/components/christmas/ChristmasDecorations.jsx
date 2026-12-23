@@ -19,14 +19,68 @@ const STARS = Array.from({ length: 24 }, (_, i) => ({
   delay: `${(i * 0.45) % 4}s`,
 }))
 
+const PAGE_ART_VARIANTS = {
+  createRoom: {
+    tree: '/christmas/tree-minimal-red.png',
+    gift: '/christmas/gift-single-red.png',
+    giftTall: true,
+  },
+  joinOrSetup: {
+    tree: '/christmas/tree-white-gold.png',
+    gift: '/christmas/gift-stack-trio.png',
+    giftTall: true,
+  },
+  lobby: {
+    tree: '/christmas/christmas-tree.png',
+    gift: '/christmas/gift-stack-trio.png',
+    giftTall: true,
+  },
+  postAuction: {
+    tree: '/christmas/tree-minimal-red.png',
+    gift: '/christmas/gift-boxes.png',
+    giftTall: false,
+  },
+  info: {
+    tree: '/christmas/tree-white-gold.png',
+    gift: '/christmas/gift-single-red.png',
+    giftTall: true,
+  },
+  auction: {
+    tree: '/christmas/tree-minimal-red.png',
+    gift: '/christmas/gift-single-red.png',
+    giftTall: true,
+  },
+  dashboard: {
+    tree: null,
+    gift: '/christmas/gift-single-red.png',
+    giftTall: true,
+  },
+}
+
+function getPageArt(pathname) {
+  if (pathname === '/' || pathname === '/login') return null
+  if (pathname === '/dashboard') return PAGE_ART_VARIANTS.dashboard
+  if (pathname === '/create-room') return PAGE_ART_VARIANTS.createRoom
+  if (pathname === '/join' || pathname === '/setup') return PAGE_ART_VARIANTS.joinOrSetup
+  if (pathname.startsWith('/lobby/')) return PAGE_ART_VARIANTS.lobby
+  if (pathname.startsWith('/auction/') || pathname.startsWith('/reauction/')) return PAGE_ART_VARIANTS.auction
+  if (
+    pathname.startsWith('/unsold/') ||
+    pathname.startsWith('/squads/') ||
+    pathname.startsWith('/analysis/') ||
+    pathname.startsWith('/export/')
+  ) {
+    return PAGE_ART_VARIANTS.postAuction
+  }
+  return PAGE_ART_VARIANTS.info
+}
+
 export default function ChristmasDecorations({ mode }) {
   const { pathname } = useLocation()
-  const isLanding = pathname === '/'
-  const isLogin = pathname === '/login'
-  const isDashboard = pathname === '/dashboard'
   const isAuctionRoom = pathname.startsWith('/auction/') || pathname.startsWith('/reauction/')
-  const showCornerTree = !isLanding && !isLogin && !isDashboard
-  const showCornerGifts = !isLanding && !isLogin
+  const pageArt = getPageArt(pathname)
+  const showCornerTree = Boolean(pageArt?.tree)
+  const showCornerGifts = Boolean(pageArt?.gift)
 
   const bulbs = useMemo(
     () =>
@@ -84,10 +138,10 @@ export default function ChristmasDecorations({ mode }) {
         ))}
       </div>
 
-      {/* Festive Corner Christmas Tree & Gift Boxes (route-aware, click-through) */}
+      {/* Festive Corner Christmas Tree & Gift Boxes (route-varied, click-through) */}
       {showCornerTree && (
         <img
-          src="/christmas/christmas-tree.png"
+          src={pageArt.tree}
           alt=""
           aria-hidden="true"
           loading="lazy"
@@ -97,12 +151,12 @@ export default function ChristmasDecorations({ mode }) {
       )}
       {showCornerGifts && (
         <img
-          src="/christmas/gift-boxes.png"
+          src={pageArt.gift}
           alt=""
           aria-hidden="true"
           loading="lazy"
           decoding="async"
-          className={`xmas-corner-gifts ${isAuctionRoom ? 'xmas-corner-auction' : ''}`}
+          className={`xmas-corner-gifts ${pageArt.giftTall ? 'xmas-corner-gifts-tall' : ''} ${isAuctionRoom ? 'xmas-corner-auction' : ''}`}
         />
       )}
     </>

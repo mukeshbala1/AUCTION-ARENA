@@ -307,11 +307,35 @@ html[data-christmas="day"] [style*="border: 1px solid rgba(255, 255, 255"] {
   border-color: #cbd5e1 !important;
 }
 
+/* Global readable input/textarea placeholders in Day Mode */
+html[data-christmas="day"] input::placeholder,
+html[data-christmas="day"] textarea::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+
 /* Readable Day Mode badges & inline muted/accent colors */
 html[data-christmas="day"] [style*="color: rgb(255, 184, 159)"] {
   color: #9f1239 !important;
   background: #ffe4e6 !important;
   border: 1px solid #fb7185 !important;
+}
+html[data-christmas="day"] [style*="background: rgba(216, 90, 48, 0.14)"] {
+  background: #fff1f2 !important;
+  border: 1.5px solid #fb7185 !important;
+  box-shadow: 0 6px 18px rgba(159, 18, 57, 0.08) !important;
+}
+html[data-christmas="day"] [style*="color: rgb(255, 177, 158)"],
+html[data-christmas="day"] [style*="color: rgb(255, 157, 139)"] {
+  color: #9f1239 !important;
+}
+html[data-christmas="day"] [style*="color: rgb(255, 215, 205)"] {
+  color: #7f1d1d !important;
+}
+html[data-christmas="day"] [style*="background: rgba(255, 255, 255, 0.08)"][style*="color: rgb(255, 255, 255)"] {
+  background: #ffffff !important;
+  color: #9f1239 !important;
+  border: 1.5px solid #fb7185 !important;
 }
 html[data-christmas="day"] [style*="color: rgb(232, 226, 217)"] {
   color: #0f172a !important;
@@ -582,16 +606,17 @@ html[data-christmas="night"] .xmas-snowflake {
   bottom: 0;
   overflow: hidden;
   pointer-events: none;
+  container-type: inline-size;
 }
 
 .xmas-santa-runner {
   position: absolute;
   top: 2px;
-  left: 0;
+  left: 100%;
   display: inline-flex;
   align-items: center;
   will-change: transform, opacity;
-  animation: xmasSantaFlyLeft 2.05s cubic-bezier(0.22, 0.61, 0.36, 1) 1 forwards;
+  animation: xmasSantaFlyLeft 4.2s linear 1 forwards;
 }
 
 .xmas-santa-img {
@@ -627,26 +652,29 @@ html[data-christmas="night"] .xmas-snowflake {
 
 @keyframes xmasSantaFlyLeft {
   0% {
-    transform: translate3d(102vw, 6px, 0) scale(0.95);
+    transform: translate3d(0, 6px, 0) scale(0.96);
     opacity: 0;
   }
-  8% {
+  5% {
     opacity: 1;
   }
-  30% {
-    transform: translate3d(52vw, -5px, 0) scale(1);
+  25% {
+    transform: translate3d(calc(-25cqw - 25%), -6px, 0) scale(1);
     opacity: 1;
   }
-  55% {
-    transform: translate3d(16vw, 4px, 0) scale(1);
+  50% {
+    transform: translate3d(calc(-50cqw - 50%), 5px, 0) scale(1);
     opacity: 1;
   }
-  82% {
-    transform: translate3d(-45%, -3px, 0) scale(0.98);
+  75% {
+    transform: translate3d(calc(-75cqw - 75%), -4px, 0) scale(1);
+    opacity: 1;
+  }
+  95% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(-125%, 6px, 0) scale(0.92);
+    transform: translate3d(calc(-100cqw - 100%), 4px, 0) scale(0.94);
     opacity: 0;
   }
 }
@@ -824,12 +852,21 @@ html[data-christmas="night"] .xmas-hero-gifts {
   object-fit: contain;
   margin-bottom: 4px;
 }
+.xmas-dash-gifts-tall {
+  height: 76px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 2px;
+}
 @media (min-width: 768px) {
   .xmas-dash-tree {
     height: 162px;
   }
   .xmas-dash-gifts {
     height: 70px;
+  }
+  .xmas-dash-gifts-tall {
+    height: 102px;
   }
 }
 
@@ -860,6 +897,10 @@ html[data-christmas="night"] .xmas-hero-gifts {
   opacity: 0.94;
   filter: drop-shadow(0 10px 22px rgba(15, 35, 65, 0.22));
 }
+.xmas-corner-gifts-tall {
+  width: auto;
+  height: clamp(108px, 15vh, 155px);
+}
 @media (min-width: 1024px) {
   .xmas-corner-tree,
   .xmas-corner-gifts {
@@ -883,6 +924,12 @@ html[data-christmas="night"] .xmas-hero-gifts {
     width: 138px;
     right: 6px;
     bottom: 6px;
+  }
+  .xmas-corner-gifts.xmas-corner-gifts-tall.xmas-corner-auction {
+    width: auto;
+    height: 104px;
+    right: 10px;
+    bottom: 8px;
   }
 }
 
