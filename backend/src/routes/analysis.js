@@ -1,5 +1,18 @@
 const express = require('express')
 const { buildPlayerEmbed, getAuctionMode } = require('../utils/auctionModes')
+const {
+  SCORING_VERSION,
+  buildDeterministicAnalysis,
+  mergeGeminiNarratives,
+} = require('../utils/squadAnalysisEngine')
+const {
+  loadLocalEnrichmentCache,
+  buildEnrichmentMap,
+  mergePlayerEnrichment,
+  loadSupabaseEnrichmentRows,
+  loadAnalysisSnapshot,
+  saveAnalysisSnapshotOnce,
+} = require('../utils/statsEnrichment')
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_GEMINI_MODELS = [
@@ -62,12 +75,142 @@ function finishLabel(index, total) {
   return 'Bottom Half'
 }
 
+function computeLegendsStatBlockScore(stats = {}, scope = 'total_ipl') {
+  const s = stats || {}
+  const runs = toNum(s.runs)
+  const wickets = toNum(s.wickets)
+  const sr = toNum(s.strike_rate)
+  const economy = toNum(s.economy)
+  const avg = toNum(s.average)
+  const fifties = toNum(s.fifties)
+  const hundreds = toNum(s.hundreds)
+  const matches = toNum(s.matches)
+  const fours = toNum(s.fours)
+  const sixes = toNum(s.sixes)
+  const stumpings = toNum(s.stumpings)
+
+  let score = 28
+
+  if (scope === 'last_ipl') {
+    score += Math.min(runs / 20, 26)
+    score += Math.min(wickets * 2.4, 24)
+    if (runs >= 50) score += Math.min(sr / 11, 16)
+    if (wickets > 0 && economy > 0) score += clamp((10.5 - economy) * 4.5, 0, 16)
+    score += Math.min(fours * 0.25, 6)
+    score += Math.min(sixes * 0.55, 8)
+    score += Math.min(stumpings * 2.5, 8)
+    score += Math.min(fifties * 1.5 + hundreds * 4, 8)
+  } else if (scope === 'total_t20') {
+    score += Math.min(runs / 420, 26)
+    score += Math.min(wickets / 14, 24)
+    if (runs >= 500) score += Math.min(sr / 11, 15)
+    if (wickets >= 10 && economy > 0) score += clamp((10 - economy) * 4.5, 0, 15)
+    score += Math.min(fours / 120, 6)
+    score += Math.min(sixes / 45, 8)
+    score += Math.min(stumpings / 6, 8)
+    score += Math.min(fifties / 18 + hundreds / 2.5, 8)
+    score += Math.min(matches / 60, 6)
+  } else {
+    // stats_total_ipl (highest Legends weight)
+    score += Math.min(runs / 260, 28)
+    score += Math.min(wickets / 7.5, 26)
+    if (runs >= 250) score += Math.min(sr / 10, 16)
+    if (wickets >= 10 && economy > 0) score += clamp((10 - economy) * 5, 0, 16)
+    score += Math.min(fours / 75, 6)
+    score += Math.min(sixes / 28, 8)
+    score += Math.min(stumpings / 4, 10)
+    score += Math.min(avg / 6, 7)
+    score += Math.min(fifties / 10 + hundreds * 1.5, 8)
+    score += Math.min(matches / 40, 7)
+  }
+
+  return clamp(score, 0, 100)
+}
+
+function computeLegendsLeaders(squads = []) {
+  const all = squads.flatMap((sq) =>
+    (sq.players || []).map((p) => ({
+      name: p.name,
+      team_name: sq.team_name,
+      role: p.role,
+      is_overseas: Boolean(p.is_overseas),
+      last: p.stats_last_ipl || {},
+      total: p.stats_total_ipl || {},
+      t20: p.stats_total_t20 || {},
+    }))
+  )
+  if (all.length === 0) return null
+
+  const pickBest = (list, getVal, { minVal = 0, lowest = false } = {}) => {
+    const filtered = list.filter((p) => {
+      const v = toNum(getVal(p))
+      return Number.isFinite(v) && (lowest ? v > 0 : v > minVal)
+    })
+    if (filtered.length === 0) return null
+    filtered.sort((a, b) => (lowest ? getVal(a) - getVal(b) : getVal(b) - getVal(a)))
+    const top = filtered[0]
+    return {
+      player_name: top.name,
+      team_name: top.team_name,
+      is_overseas: top.is_overseas,
+      value: toNum(getVal(top)),
+    }
+  }
+
+  const mostRuns = pickBest(all, (p) => toNum(p.total.runs))
+  const mostWickets = pickBest(all, (p) => toNum(p.total.wickets))
+  const bestSr = pickBest(
+    all.filter((p) => toNum(p.total.runs) >= 200),
+    (p) => toNum(p.total.strike_rate)
+  )
+  const bestEconomy = pickBest(
+    all.filter((p) => toNum(p.total.wickets) >= 20 && toNum(p.total.economy) > 0),
+    (p) => toNum(p.total.economy),
+    { lowest: true }
+  )
+  const mostSixes = pickBest(all, (p) => toNum(p.total.sixes))
+  const mostFours = pickBest(all, (p) => toNum(p.total.fours))
+  const mostStumpings = pickBest(
+    all.filter((p) => p.role === 'wicketkeeper' || toNum(p.total.stumpings) > 0),
+    (p) => toNum(p.total.stumpings)
+  )
+
+  return {
+    most_runs: mostRuns,
+    most_wickets: mostWickets,
+    best_strike_rate: bestSr,
+    best_economy: bestEconomy,
+    most_sixes: mostSixes,
+    most_fours: mostFours,
+    most_stumpings: mostStumpings,
+    boundary_data_present: Boolean(mostSixes || mostFours),
+    stumping_data_present: Boolean(mostStumpings),
+  }
+}
+
 function getPlayerPerformanceSignals(player, sport) {
   const last = player?.stats_last_ipl || {}
   const total = player?.stats_total_ipl || {}
   const t20 = player?.stats_total_t20 || {}
   let recent = 40
   let current = 40
+
+  if (sport === 'ipl_legends') {
+    const iplCareerScore = computeLegendsStatBlockScore(total, 'total_ipl')
+    const lastIplScore = computeLegendsStatBlockScore(last, 'last_ipl')
+    const t20CareerScore = computeLegendsStatBlockScore(t20, 'total_t20')
+    return {
+      ipl_career_score: Math.round(iplCareerScore * 10) / 10,
+      last_ipl_score: Math.round(lastIplScore * 10) / 10,
+      t20_career_score: Math.round(t20CareerScore * 10) / 10,
+      recent_score: Math.round(lastIplScore * 10) / 10,
+      current_score: 0, // Explicitly excluded: no current-form impact in Legends mode
+      trend_score: 0,
+      sixes_total: toNum(total.sixes) + toNum(last.sixes),
+      fours_total: toNum(total.fours) + toNum(last.fours),
+      stumpings_total: toNum(total.stumpings) + toNum(last.stumpings),
+    }
+  }
 
   if (sport === 'ipl') {
     recent += Math.min(toNum(last.runs) / 20, 24)
@@ -111,6 +254,15 @@ function getPlayerPerformanceSignals(player, sport) {
 
 function estimatePlayerValue(player, sport) {
   const perf = getPlayerPerformanceSignals(player, sport)
+  if (sport === 'ipl_legends') {
+    // Strictly historical: 50% IPL Career + 25% Last IPL + 25% Career T20 (ZERO current form weight)
+    let value =
+      toNum(perf.ipl_career_score) * 0.5 +
+      toNum(perf.last_ipl_score) * 0.25 +
+      toNum(perf.t20_career_score) * 0.25
+    if (player?.is_capped) value += 2
+    return clamp(value, 0, 100)
+  }
   let value = perf.recent_score * 0.52 + perf.current_score * 0.43 + (perf.trend_score + 5) * 0.5
   if (player?.is_capped) value += 4
   if (player?.is_overseas) value += 2
@@ -118,7 +270,7 @@ function estimatePlayerValue(player, sport) {
 }
 
 function getRoleTargets(sport) {
-  if (sport === 'ipl') return { batsman: 3, bowler: 3, allrounder: 2, wicketkeeper: 1 }
+  if (sport === 'ipl' || sport === 'ipl_legends') return { batsman: 3, bowler: 3, allrounder: 2, wicketkeeper: 1 }
   if (sport === 'kabaddi') return { raider: 2, defender: 3, allrounder: 1 }
   return { st: 1, lw: 1, rw: 1, cm: 1, cdm: 1, cam: 1, cb: 2, lb: 1, rb: 1, gk: 1 }
 }
@@ -148,22 +300,42 @@ function buildFallbackAnalysis(room, squads) {
         ? sq.players.reduce((a, p) => a + toNum(p.performance?.current_score), 0) / sq.players.length
         : 0
 
+    const isLegends = room.sport === 'ipl_legends'
+    const avgIplCareer =
+      sq.players.length > 0
+        ? sq.players.reduce((a, p) => a + toNum(p.performance?.ipl_career_score), 0) / sq.players.length
+        : 0
+    const avgT20Career =
+      sq.players.length > 0
+        ? sq.players.reduce((a, p) => a + toNum(p.performance?.t20_career_score), 0) / sq.players.length
+        : 0
     const spentRatio = sq.purse_spent / Math.max(room.purse_lakhs || 1, 1)
     const budgetScore = Math.max(0, 100 - Math.abs(spentRatio - 0.82) * 120)
     const depthScore = Math.min((sq.squad_count / Math.max(room.squad_limit || 1, 1)) * 100, 100)
     const overseasScore = room.max_overseas
-      ? Math.max(0, 100 - Math.abs(sq.overseas_count - Math.min(6, room.max_overseas)) * 14)
+      ? Math.max(0, 100 - Math.abs(sq.overseas_count - Math.min(isLegends ? 5 : 6, room.max_overseas)) * 14)
       : 60
 
-    const overallScore = Math.round(
-      avgValue * 0.33 +
-      avgRecent * 0.2 +
-      avgCurrent * 0.14 +
-      roleCoverage * 100 * 0.18 +
-      budgetScore * 0.1 +
-      depthScore * 0.03 +
-      overseasScore * 0.02
-    )
+    const overallScore = isLegends
+      ? Math.round(
+          avgValue * 0.38 +
+          avgIplCareer * 0.18 +
+          avgRecent * 0.09 +
+          avgT20Career * 0.09 +
+          roleCoverage * 100 * 0.14 +
+          budgetScore * 0.07 +
+          depthScore * 0.03 +
+          overseasScore * 0.02
+        )
+      : Math.round(
+          avgValue * 0.33 +
+          avgRecent * 0.2 +
+          avgCurrent * 0.14 +
+          roleCoverage * 100 * 0.18 +
+          budgetScore * 0.1 +
+          depthScore * 0.03 +
+          overseasScore * 0.02
+        )
     const squadPenalty = getSquadCompletionPenalty(sq.squad_count, room.squad_limit)
     const adjustedScore = clamp(overallScore - squadPenalty.penalty, 1, 100)
 
@@ -176,13 +348,15 @@ function buildFallbackAnalysis(room, squads) {
     const weaknesses = []
     if (avgValue >= 58) strengths.push('Strong core players with high combined-impact metrics')
     if (avgRecent >= 62) strengths.push('Last-season player performances are consistently strong')
-    if (avgCurrent >= 60) strengths.push('Current-form signals across picks are above average')
+    if (!isLegends && avgCurrent >= 60) strengths.push('Current-form signals across picks are above average')
+    if (isLegends && avgIplCareer >= 62) strengths.push('Elite all-time IPL career runs, wickets & impact')
+    if (isLegends && avgT20Career >= 62) strengths.push('Proven T20 career dominance across formats')
     if (roleCoverage >= 0.85) strengths.push('Well-balanced role distribution for match flexibility')
     if (budgetScore >= 70) strengths.push('Healthy purse efficiency with value-focused buys')
     if (depthScore < 70) weaknesses.push('Squad depth is below ideal for long tournament runs')
     if (roleCoverage < 0.75) weaknesses.push('Role imbalance may create tactical gaps in key phases')
     if (budgetScore < 50) weaknesses.push('Spend pattern suggests a few expensive risk picks')
-    if (avgCurrent < 48) weaknesses.push('Current-form trend of picks is below top contenders')
+    if (!isLegends && avgCurrent < 48) weaknesses.push('Current-form trend of picks is below top contenders')
     if (squadPenalty.missing > 0) {
       weaknesses.push(
         `Incomplete squad: ${squadPenalty.actual}/${squadPenalty.target} players (missing ${squadPenalty.missing})`
@@ -202,12 +376,14 @@ function buildFallbackAnalysis(room, squads) {
       analysis:
         squadPenalty.missing > 0
           ? `This team is penalized for not reaching full squad size (${squadPenalty.actual}/${squadPenalty.target}), which directly lowers ranking points.`
+          : isLegends
+          ? 'This Legends squad is ranked purely on IPL Career (50%), Last IPL (25%), and T20 Career (25%) — runs, wickets, strike rate, economy, boundaries/stumpings (when available) — with ZERO current-form weight.'
           : avgValue >= 60
           ? 'This squad ranks high due to strong last-season returns and dependable current-form indicators across key picks.'
           : 'This squad can compete, but final rank depends on whether recent performers sustain current form under pressure.',
       predicted_finish: 'Top Half',
       _roleCounts: roleCounts,
-      _metrics: { avgRecent, avgCurrent, roleCoverage, budgetScore, depthScore },
+      _metrics: { avgRecent, avgCurrent, avgIplCareer, avgT20Career, roleCoverage, budgetScore, depthScore },
     }
   })
 
@@ -231,13 +407,18 @@ function buildFallbackAnalysis(room, squads) {
     const m = t._metrics
 
     if (rRecent.get(t.team_name) <= topCut) strengths.push(`Last-season impact among the best (${m.avgRecent.toFixed(1)} score)`)
-    if (rCurrent.get(t.team_name) <= topCut) strengths.push(`Current form is a clear advantage (${m.avgCurrent.toFixed(1)} score)`)
+    if (room.sport === 'ipl_legends') {
+      if (m.avgIplCareer >= 58) strengths.push(`All-time IPL career output leads the room (${m.avgIplCareer.toFixed(1)} score)`)
+      if (m.avgT20Career >= 58) strengths.push(`Career T20 numbers add proven firepower (${m.avgT20Career.toFixed(1)} score)`)
+    } else if (rCurrent.get(t.team_name) <= topCut) {
+      strengths.push(`Current form is a clear advantage (${m.avgCurrent.toFixed(1)} score)`)
+    }
     if (rRole.get(t.team_name) <= topCut) strengths.push('Role balance is strong across the likely first XI')
     if (rBudget.get(t.team_name) <= topCut) strengths.push('Budget usage is efficient relative to other teams')
     if (rDepth.get(t.team_name) <= topCut) strengths.push('Squad depth supports rotation and tactical flexibility')
 
     if (rRecent.get(t.team_name) > total - lowCut) weaknesses.push(`Last-season output trails most teams (${m.avgRecent.toFixed(1)} score)`)
-    if (rCurrent.get(t.team_name) > total - lowCut) weaknesses.push(`Current form trend is below the top teams (${m.avgCurrent.toFixed(1)} score)`)
+    if (room.sport !== 'ipl_legends' && rCurrent.get(t.team_name) > total - lowCut) weaknesses.push(`Current form trend is below the top teams (${m.avgCurrent.toFixed(1)} score)`)
     if (rRole.get(t.team_name) > total - lowCut) weaknesses.push('Role distribution has some tactical gaps')
     if (rBudget.get(t.team_name) > total - lowCut) weaknesses.push('Budget conversion is weaker than rivals')
     if (rDepth.get(t.team_name) > total - lowCut) weaknesses.push('Depth looks thinner for a long tournament')
@@ -532,9 +713,17 @@ function createAnalysisRouter(supabase) {
         .eq('room_id', room.id)
       if (teamsError) throw teamsError
 
+      const isCricketMode = room.sport === 'ipl' || room.sport === 'ipl_legends'
       const mode = getAuctionMode(room.sport)
       const playerEmbed = buildPlayerEmbed(room.sport)
-      const [{ data: picks, error: picksError }, { data: lots, error: lotsError }] = await Promise.all([
+      let referencePoolQuery = supabase.from(mode.playerTable).select('*').eq('is_active', true)
+      if (mode.filterBySport) referencePoolQuery = referencePoolQuery.eq('sport', room.sport)
+
+      const [
+        { data: picks, error: picksError },
+        { data: lots, error: lotsError },
+        referencePoolRes,
+      ] = await Promise.all([
         supabase
           .from('squad_picks')
           .select(`team_id, price_paid_lakhs, ${playerEmbed}`)
@@ -543,9 +732,11 @@ function createAnalysisRouter(supabase) {
           .from('auction_lots')
           .select('id')
           .eq('room_id', room.id),
+        isCricketMode ? referencePoolQuery : Promise.resolve({ data: null, error: null }),
       ])
       if (picksError) throw picksError
       if (lotsError) throw lotsError
+      const referencePool = referencePoolRes?.data || null
 
       let bids = []
       const lotIds = (lots || []).map((l) => l.id)
@@ -584,16 +775,23 @@ function createAnalysisRouter(supabase) {
           squad_count: t.squad_count,
           players: teamPicks.map((p) => {
             const player = {
+              id: p.player?.id,
               name: p.player?.name,
               role: p.player?.role,
               country: p.player?.country,
               is_overseas: p.player?.is_overseas,
               is_capped: p.player?.is_capped,
+              batting_style: p.player?.batting_style,
+              bowling_style: p.player?.bowling_style,
+              batting_position: p.player?.batting_position,
+              is_opener: p.player?.is_opener,
+              photo_url: p.player?.photo_url,
               price_paid: p.price_paid_lakhs,
               base_price: p.player?.base_price_lakhs,
               stats_last_ipl: p.player?.stats_last_ipl,
               stats_total_ipl: p.player?.stats_total_ipl,
               stats_total_t20: p.player?.stats_total_t20,
+              stats_recent_t20: p.player?.stats_recent_t20,
             }
             return {
               ...player,
@@ -607,13 +805,89 @@ function createAnalysisRouter(supabase) {
         return res.status(400).json({ error: 'No participating teams found for this bidding room.' })
       }
 
-      // Greatest IPL Players: do NOT run scoring, rankings, ratings, or winner calculation yet.
-      if (mode.hasPendingAnalysis) {
-        return res.json({
-          mode: room.sport,
-          mode_label: mode.label,
-          analysis_pending: true,
-          message: 'Greatest IPL Players squad analysis & points system is pending. Final squad data is preserved below.',
+      if (isCricketMode) {
+        // 1. Check immutable frozen snapshot strictly by room_id (independent of scoring_version)
+        const existingSnapshot = await loadAnalysisSnapshot(supabase, room.id)
+        if (existingSnapshot) {
+          return res.json(existingSnapshot)
+        }
+
+        // 2. Zero-cost enrichment cache merge (Cricsheet local JSON + optional Supabase cache table)
+        // Strictly non-destructive: never modifies public.players or public.ipl_legends_players
+        const localCache = loadLocalEnrichmentCache()
+        const dbEnrichmentRows = await loadSupabaseEnrichmentRows(supabase, room.sport)
+        const enrichmentMap = buildEnrichmentMap(room.sport, localCache, dbEnrichmentRows)
+        const enrichedReferencePool = Array.isArray(referencePool)
+          ? referencePool.map((p) => mergePlayerEnrichment(p, enrichmentMap))
+          : referencePool
+        const enrichedSquads = squads.map((sq) => ({
+          ...sq,
+          players: (sq.players || []).map((p) => mergePlayerEnrichment(p, enrichmentMap)),
+        }))
+
+        const deterministic = buildDeterministicAnalysis(room, enrichedSquads, enrichedReferencePool)
+        const apiKey = process.env.GEMINI_API_KEY
+        const configuredModels = process.env.GEMINI_MODELS
+        const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODELS[0]
+
+        const modeLabel = room.sport === 'ipl_legends' ? 'GREATEST IPL PLAYERS (Historical Only, ZERO Current Form)' : 'INDIAN PREMIER LEAGUE'
+        const commentaryPrompt = `You are an elite cricket analyst providing written commentary for ${modeLabel}.
+CRITICAL: Scores, rankings, Best Playing XI, penalties, and the winner are ALREADY mathematically calculated and LOCKED. Do NOT recalculate, disagree with, or alter any rank, score, or penalty.
+For each team, explain strengths, weaknesses, why the selected Best Playing XI is strongest, opening combination, batting depth & bowling variety (spin/pace), missing roles & penalties, bench strength, predicted finish relative to rankings, and practical improvement suggestions.
+Return ONLY valid JSON:
+{
+  "ranked_teams": [
+    {
+      "team_name": "exact team name",
+      "strengths": ["string","string","string"],
+      "weaknesses": ["string","string"],
+      "analysis": "3-4 sentence explanation citing at least 2 specific players, XI balance, penalties, and bench depth",
+      "improvement_suggestions": ["string","string"]
+    }
+  ],
+  "tournament_summary": "2-3 sentence comparison of top contenders and overall auction"
+}`
+        const summaryPayload = deterministic.ranked_teams.map((t) => ({
+          rank: t.rank,
+          team_name: t.team_name,
+          overall_score: t.overall_score,
+          weighted_team_score: t.weighted_team_score,
+          total_penalty: t.total_penalty,
+          penalty_breakdown: t.penalty_breakdown,
+          breakdown: t.breakdown,
+          unit_scores: t.unit_scores,
+          squad_status: t.squad_status,
+          best_xi: t.best_xi,
+          bench: t.bench_players.map((p) => p.name),
+          xi_deficiencies: t.xi_deficiencies.map((d) => d.label),
+          predicted_finish: t.predicted_finish,
+        }))
+
+        let finalResult = deterministic
+        let generatedBy = 'deterministic-engine'
+        if (apiKey) {
+          try {
+            const geminiResult = await fetchGeminiAnalysisWithFallback({
+              apiKey,
+              model,
+              models: configuredModels,
+              systemPrompt: commentaryPrompt,
+              userPrompt: JSON.stringify(summaryPayload, null, 2),
+            })
+            const parsed = safeJsonParse(geminiResult.content)
+            finalResult = mergeGeminiNarratives(deterministic, parsed)
+            generatedBy = `gemini:${geminiResult.model}+deterministic`
+          } catch (aiErr) {
+            console.error('Gemini commentary failed, returning pure deterministic analysis:', aiErr.message)
+          }
+        }
+
+        const responsePayload = {
+          ...finalResult,
+          enrichment_source: enrichmentMap.source,
+          enrichment_data_cutoff: enrichmentMap.data_cutoff_date,
+          enrichment_attribution: enrichmentMap.attribution,
+          enrichment_cost_inr: 0,
           room_code: roomCode,
           room_settings: {
             squad_limit: room.squad_limit,
@@ -622,34 +896,30 @@ function createAnalysisRouter(supabase) {
             max_teams: mode.maxTeams,
           },
           participant_team_count: squads.length,
-          generated_by: 'pending-rules',
-          teams: squads.map((sq) => {
-            const overseasCount = sq.players.filter((p) => p.is_overseas).length
-            const indianCount = sq.players.length - overseasCount
-            return {
-              team_name: sq.team_name,
-              owner: sq.owner || 'Unknown',
-              squad_size: sq.players.length,
-              indian_count: indianCount,
-              overseas_count: overseasCount,
-              total_spent: sq.purse_spent,
-              purse_remaining: sq.purse_remaining,
-              players: sq.players.map((p) => ({
-                name: p.name,
-                role: p.role,
-                country: p.country,
-                is_overseas: Boolean(p.is_overseas),
-                price_paid: p.price_paid,
-              })),
-            }
-          }),
+          generated_by: generatedBy,
+        }
+
+        // 3. Persist once for finished room only (UNIQUE(room_id)); concurrent duplicate returns already-frozen row
+        const saved = await saveAnalysisSnapshotOnce(supabase, {
+          roomId: room.id,
+          roomCode,
+          roomStatus: room.status,
+          auctionMode: room.sport,
+          scoringVersion: SCORING_VERSION,
+          dataCutoffDate: enrichmentMap.data_cutoff_date,
+          enrichmentSource: enrichmentMap.source,
+          payload: responsePayload,
         })
+        return res.json(saved.snapshot)
       }
 
+      const isLegends = room.sport === 'ipl_legends'
       const fallback = buildFallbackAnalysis(room, squads)
+      const legendsLeaders = isLegends ? computeLegendsLeaders(squads) : null
 
       const sportPrompts = {
         ipl: 'You are an elite IPL analyst. Rank final squads using ALL picked players. Evaluate each pick with last-IPL performance and current-form signals, then combine with role balance, batting depth, bowling quality, overseas optimization, and budget efficiency.',
+        ipl_legends: 'You are an elite IPL Legends cricket analyst. Rank final Greatest IPL Players squads using ALL picked players strictly across IPL Career (stats_total_ipl, 50% weight), Last IPL (stats_last_ipl, 25% weight), and T20 Career (stats_total_t20, 25% weight). Focus on: highest runs, highest wickets, strike rate, bowling economy, fours/sixes (if provided), and wicketkeeper stumpings (if provided), plus role balance, budget efficiency, and squad size completion. DO NOT factor in current form or recent international form.',
         kabaddi:
           'You are an elite Pro Kabaddi analyst. Rank final squads using ALL picked players. Evaluate each pick with last-season output and current-form signals, then combine with raider/defender balance, all-round depth, reliability, and budget efficiency.',
         football:
@@ -678,7 +948,11 @@ Return only valid JSON using this exact shape:
   "biggest_overpay": { "player_name":"string", "team_name":"string", "price_paid":0, "reason":"string" }
 }`
 
-      const userPrompt = `Analyse and rank these final ${room.sport.toUpperCase()} squads.
+      const userPrompt = isLegends
+        ? `Analyse and rank these final GREATEST IPL PLAYERS (IPL Legends) squads.
+IMPORTANT: Do NOT use current form! Judge every picked player ONLY on IPL Career (stats_total_ipl), Last IPL (stats_last_ipl), and T20 Career (stats_total_t20) — specifically runs, wickets, strike rate, bowling economy, fours/sixes (if present), and wicketkeeper stumpings (if present). Cite top stat leaders and player-specific reasons.
+\n${JSON.stringify(squads, null, 2)}`
+        : `Analyse and rank these final ${room.sport.toUpperCase()} squads.
 Important: evaluate every picked player in each team. Give higher weight to last-season performance and current-form signals from the provided performance object. Explain rank with player-specific reasons.
 \n${JSON.stringify(
         squads,
@@ -720,9 +994,41 @@ Important: evaluate every picked player in each team. Give higher weight to last
         generatedBy = `gemini:${resolvedModel}`;
       }
 
+      const analysisCriteria = isLegends
+        ? [
+            'IPL Career (50%)',
+            'Last IPL (25%)',
+            'T20 Career (25%)',
+            'Runs & Wickets',
+            'Strike Rate & Economy',
+            'Fours/Sixes & WK Stumpings (if stored)',
+            'No Current Form Impact',
+            'Role Balance & Budget Efficiency',
+            'Squad Size Completion Penalty',
+          ]
+        : undefined
+
       res.json({
         ...stripInternalAnalysisFields(result),
+        mode: room.sport,
+        mode_label: mode.label,
         room_code: roomCode,
+        room_settings: {
+          squad_limit: room.squad_limit,
+          purse_lakhs: room.purse_lakhs,
+          max_overseas: room.max_overseas,
+          max_teams: mode.maxTeams,
+        },
+        ...(isLegends
+          ? {
+              analysis_criteria: analysisCriteria,
+              legends_leaders: legendsLeaders,
+              missing_stat_fields: [
+                ...(!legendsLeaders?.boundary_data_present ? ['fours', 'sixes'] : []),
+                ...(!legendsLeaders?.stumping_data_present ? ['stumpings'] : []),
+              ],
+            }
+          : {}),
         participant_team_count: squads.length,
         generated_by: generatedBy,
       })
@@ -750,5 +1056,9 @@ createAnalysisRouter.buildFallbackAnalysis = buildFallbackAnalysis
 createAnalysisRouter.normalizeAnalysis = normalizeAnalysis
 createAnalysisRouter.getSquadCompletionPenalty = getSquadCompletionPenalty
 createAnalysisRouter.stripInternalAnalysisFields = stripInternalAnalysisFields
+createAnalysisRouter.computeLegendsStatBlockScore = computeLegendsStatBlockScore
+createAnalysisRouter.computeLegendsLeaders = computeLegendsLeaders
+createAnalysisRouter.getPlayerPerformanceSignals = getPlayerPerformanceSignals
+createAnalysisRouter.estimatePlayerValue = estimatePlayerValue
 
 module.exports = createAnalysisRouter

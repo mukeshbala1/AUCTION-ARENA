@@ -24,7 +24,7 @@ test('mode isolation separates players table and FK columns cleanly', () => {
   assert.equal(legends.maxTeams, 8)
   assert.equal(legends.exactTeams, false)
   assert.equal(legends.filterBySport, false)
-  assert.equal(legends.hasPendingAnalysis, true)
+  assert.equal(legends.hasPendingAnalysis, false)
 
   assert.equal(buildPlayerEmbed('ipl', 'name, role'), 'player:players(name, role)')
   assert.equal(buildPlayerEmbed('ipl_legends', 'name, role'), 'player:ipl_legends_players(name, role)')

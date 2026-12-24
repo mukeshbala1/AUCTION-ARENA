@@ -134,14 +134,14 @@ export default function AnalysisPage() {
   const predictColor = { 'Top 2':'#4CAF7D', 'Playoffs':'#F2A623', 'Top Half':'#F2A623', 'Bottom Half':'#7A7870', 'Last Place':'#D85A30' }
 
   return (
-    <div className="min-h-screen bg-bg relative">
+    <div className="min-h-screen bg-bg relative overflow-x-hidden">
       {phase==='results'&&!analysis?.analysis_pending&&<Confetti/>}
 
-      <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
-        <div className="flex gap-2">
-          <Link to={`/squads/${code}`} className="text-muted text-sm hover:text-gold transition-colors no-underline">← Squads</Link>
-          <Link to={`/export/${code}`} className="btn-outline text-xs no-underline ml-2" style={{padding:'0.5rem 1rem'}}>📊 Export</Link>
+      <nav className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
+        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <Link to={`/squads/${code}`} className="text-muted text-[11px] sm:text-sm hover:text-gold transition-colors no-underline whitespace-nowrap">← Squads</Link>
+          <Link to={`/export/${code}`} className="btn-outline text-[11px] sm:text-xs no-underline ml-1 sm:ml-2 whitespace-nowrap rounded-lg" style={{padding:'0.45rem 0.7rem', borderRadius:'0.5rem'}}>📊 Export</Link>
         </div>
       </nav>
 
@@ -254,17 +254,51 @@ export default function AnalysisPage() {
             <div className="text-xs tracking-[3px] uppercase flex items-center gap-3 mb-2 anim-1" style={{color:'#4CAF7D'}}>
               Gemini · Squad Intelligence<div className="flex-1 h-px" style={{background:'rgba(76,175,125,0.2)'}}/>
             </div>
-            <div className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] tracking-[1px] uppercase"
+            <div className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] tracking-[1px] uppercase max-w-full break-words"
                  style={{background:isGemini?'rgba(76,175,125,0.12)':'rgba(242,166,35,0.12)',border:isGemini?'0.5px solid rgba(76,175,125,0.3)':'0.5px solid rgba(242,166,35,0.3)',color:isGemini?'#6DCFA0':'#F2A623'}}>
               {isGemini ? `Live AI: ${generatedBy}` : `Fallback Mode: ${generatedBy}`}
             </div>
             <div className="mb-3 text-xs text-muted">Room: <span className="text-white font-mono">{analysis?.room_code || code?.toUpperCase()}</span> · Participating teams analysed: <span className="text-gold">{participantCount}</span></div>
-            <h1 className="font-bebas text-5xl tracking-[3px] mb-1 anim-2">Team <span style={{color:'#4CAF7D'}}>Rankings</span></h1>
-            <p className="text-muted text-sm mb-8 anim-3">Gemini now scores every team out of 100 using player performance, ranking strength, owner buying timing, budget efficiency, and whether the admin squad-size target was fully completed.</p>
+            <h1 className="font-bebas text-5xl tracking-[3px] mb-1 anim-2">{analysis?.mode === 'ipl_legends' ? <>Legends <span className="text-gold">Rankings</span></> : <>Team <span style={{color:'#4CAF7D'}}>Rankings</span></>}</h1>
+            <p className="text-muted text-sm mb-8 anim-3">
+              {analysis?.mode === 'ipl_legends'
+                ? 'Deterministic Legends ranking: Player score uses Complete IPL Career (75%) and Complete T20 Career (25%) — Last IPL is display only, with zero current-form or retirement penalty. Team score = Best XI (70%), Bench (15%), Balance (10%), Budget Value (5%) minus applicable penalties. Gemini provides commentary only.'
+                : 'Deterministic IPL ranking: Player score uses Last IPL (45%), Complete IPL Career (25%), Complete T20 Career (15%), and Recent T20 Form (15%, proportionately redistributed when unavailable — zero inactivity penalty). Team score = Best XI (60%), Bench (15%), Balance (15%), Budget Value (5%), Completion (5%) minus applicable penalties. Gemini provides commentary only.'}
+            </p>
 
-            <div className="text-xs text-muted mb-6 anim-3">
-              Best-team logic now gives extra weight to T20 record, last IPL output, current form, specialization, squad balance, and availability proxies from the stored player stats.
-            </div>
+            {analysis?.mode === 'ipl_legends' && analysis?.legends_leaders && (
+              <div className="surface p-5 mb-8 anim-3">
+                <div className="text-[10px] tracking-[2px] uppercase text-gold mb-3">🏆 Legends Stat Leaders (IPL Career)</div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    ['Most Runs', analysis.legends_leaders.most_runs, (v) => `${v} runs`],
+                    ['Most Wickets', analysis.legends_leaders.most_wickets, (v) => `${v} wkts`],
+                    ['Best Strike Rate', analysis.legends_leaders.best_strike_rate, (v) => `${v} SR`],
+                    ['Best Economy', analysis.legends_leaders.best_economy, (v) => `${v} Eco`],
+                    analysis.legends_leaders.most_sixes ? ['Most Sixes', analysis.legends_leaders.most_sixes, (v) => `${v} sixes`] : null,
+                    analysis.legends_leaders.most_fours ? ['Most Fours', analysis.legends_leaders.most_fours, (v) => `${v} fours`] : null,
+                    analysis.legends_leaders.most_stumpings ? ['WK Stumpings', analysis.legends_leaders.most_stumpings, (v) => `${v} st`] : null,
+                  ].filter(Boolean).map(([label, leader, formatVal]) => (
+                    <div key={label} className="p-3 rounded-xl" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(242,166,35,0.22)'}}>
+                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">{label}</div>
+                      {leader ? (
+                        <>
+                          <div className="text-sm font-bold text-white truncate">{leader.player_name}{leader.is_overseas ? ' ✈️' : ''}</div>
+                          <div className="text-xs font-mono text-gold mt-0.5">{formatVal(leader.value)} · {leader.team_name}</div>
+                        </>
+                      ) : (
+                        <div className="text-xs text-muted">No qualifier</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {!!analysis?.missing_stat_fields?.length && (
+                  <p className="text-[11px] text-muted mt-3">
+                    Note: <span className="font-mono">{analysis.missing_stat_fields.join(', ')}</span> columns are not present in the imported Legends dataset yet; scoring activates automatically once those stats are added.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 anim-3">
               {[
@@ -295,7 +329,7 @@ export default function AnalysisPage() {
 
             {/* WINNER BANNER */}
             {rank1 && (
-              <div className="relative overflow-hidden rounded-3xl p-10 text-center mb-8 anim-3" style={{background:'rgba(242,166,35,0.06)',border:'1px solid rgba(242,166,35,0.3)'}}>
+              <div className="relative overflow-hidden rounded-3xl p-6 sm:p-10 text-center mb-8 anim-3" style={{background:'rgba(242,166,35,0.06)',border:'1px solid rgba(242,166,35,0.3)'}}>
                 <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(ellipse at 50% -20%,rgba(242,166,35,0.15),transparent 60%)'}}/>
                 <div className="text-5xl mb-2 relative z-10" style={{animation:'float 3s ease infinite'}}>🏆</div>
                 <div className="text-xs tracking-[3px] uppercase text-gold mb-2 relative z-10">Tournament Winner · {room?.sport?.toUpperCase()} Auction</div>
@@ -327,7 +361,7 @@ export default function AnalysisPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
                   <div>
                     <div className="text-sm text-muted mb-3">
-                      Ranking priority: highest total points first. If two teams have the same points, the smaller squad size ranks higher.
+                      Ranking priority: unrounded final score → Best Playing XI score → Bench strength → Squad balance (shared rank if identical).
                     </div>
                     <div className="space-y-2">
                       {winnerSummary.reasons?.map((reason, idx) => (
@@ -356,7 +390,84 @@ export default function AnalysisPage() {
               </div>
             )}
 
+            {/* SPECIAL AWARDS GALLERY (All 21 awards, honest unavailable badges) */}
+            {Array.isArray(analysis.awards) && analysis.awards.length > 0 && (
+              <div className="surface p-5 mb-8 anim-4">
+                <div className="text-[10px] tracking-[2px] uppercase text-gold mb-3">🏆 Special Awards & Dream XI</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {analysis.awards.filter((a) => a.key !== 'dream_playing_xi').map((award) => (
+                    <div key={award.key} className="p-3 rounded-xl" style={{background:'rgba(255,255,255,0.03)',border:`0.5px solid ${award.status==='awarded'?'rgba(242,166,35,0.28)':'rgba(255,255,255,0.07)'}`}}>
+                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">{award.title}</div>
+                      {award.status === 'awarded' && award.winner ? (
+                        <>
+                          <div className="text-sm font-bold truncate">
+                            {award.winner.player_name || award.winner.team_name}{award.winner.is_overseas ? ' ✈️' : ''}
+                          </div>
+                          <div className="text-xs font-mono text-gold mt-0.5">
+                            {award.winner.display}{award.winner.player_name && award.winner.team_name ? ` · ${award.winner.team_name}` : ''}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-[11px] text-muted italic">Unavailable — {award.reason || 'Missing data'}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {(() => {
+                  const dream = analysis.awards.find((a) => a.key === 'dream_playing_xi')
+                  if (!dream?.players?.length) return null
+                  return (
+                    <div className="mt-4 pt-4" style={{borderTop:'0.5px solid rgba(255,255,255,0.08)'}}>
+                      <div className="text-[10px] tracking-[2px] uppercase text-gold mb-2">Dream Playing XI (Across Auction)</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                        {dream.players.map((dp, idx) => (
+                          <div key={`${dp.name}-${idx}`} className="px-2.5 py-2 rounded-lg text-[11px]" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
+                            <div className="font-semibold truncate">{idx + 1}. {dp.name}{dp.is_overseas ? ' ✈️' : ''}</div>
+                            <div className="text-[10px] text-muted flex justify-between mt-0.5">
+                              <span className="uppercase">{dp.role} · {dp.team_name}</span>
+                              <span className="font-mono text-gold font-bold">{dp.score}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+            )}
+
+            {/* TOP 2 STATISTICAL COMPARISON */}
+            {analysis.top_two_comparison && (
+              <div className="surface p-5 mb-8 anim-4">
+                <div className="text-[10px] tracking-[2px] uppercase text-gold mb-1">Top 2 Statistical Comparison</div>
+                <p className="text-[11px] text-muted mb-3">{analysis.top_two_comparison.note}</p>
+                <div className="overflow-x-auto">
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-2 text-xs min-w-[280px]">
+                    <div className="font-bebas text-xl tracking-[1px] text-gold">{analysis.top_two_comparison.team_a.team_name}</div>
+                    <div className="text-[10px] uppercase tracking-widest text-muted self-center">Metric</div>
+                    <div className="font-bebas text-xl tracking-[1px] text-right">{analysis.top_two_comparison.team_b.team_name}</div>
+                    {[
+                      ['Overall Score', analysis.top_two_comparison.team_a.overall_score, analysis.top_two_comparison.team_b.overall_score],
+                      ['Best Playing XI', analysis.top_two_comparison.team_a.playing_xi, analysis.top_two_comparison.team_b.playing_xi],
+                      ['Bench Strength', analysis.top_two_comparison.team_a.bench_strength, analysis.top_two_comparison.team_b.bench_strength],
+                      ['Batting Unit', analysis.top_two_comparison.team_a.batting, analysis.top_two_comparison.team_b.batting],
+                      ['Bowling Unit', analysis.top_two_comparison.team_a.bowling, analysis.top_two_comparison.team_b.bowling],
+                      ['Spin / Pace', `${analysis.top_two_comparison.team_a.spin}/${analysis.top_two_comparison.team_a.pace}`, `${analysis.top_two_comparison.team_b.spin}/${analysis.top_two_comparison.team_b.pace}`],
+                      ['Penalties', `-${analysis.top_two_comparison.team_a.total_penalty}`, `-${analysis.top_two_comparison.team_b.total_penalty}`],
+                    ].map(([metric, va, vb]) => (
+                      <div key={metric} className="contents">
+                        <div className="font-mono font-bold py-1.5 px-2 rounded" style={{background:'rgba(255,255,255,0.03)'}}>{va}</div>
+                        <div className="text-[10px] uppercase text-muted self-center text-center px-2">{metric}</div>
+                        <div className="font-mono font-bold py-1.5 px-2 rounded text-right" style={{background:'rgba(255,255,255,0.03)'}}>{vb}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* SPECIAL AWARDS */}
+            {!analysis.awards?.length && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 anim-4">
               {analysis.most_valuable_pick&&(
                 <div className="surface p-5 flex items-start gap-4">
@@ -381,24 +492,25 @@ export default function AnalysisPage() {
                 </div>
               )}
             </div>
+            )}
 
             {/* FULL RANKINGS */}
             <div className="font-bebas text-3xl tracking-[3px] mb-5">Full Team Rankings</div>
             <div className="space-y-6">
               {visibleTeams?.map((team, i) => (
-                <div key={i} className="rounded-2xl overflow-hidden transition-all hover:translate-x-1 anim-1" style={{background:'#13131f',border:`0.5px solid ${i===0?'rgba(242,166,35,0.35)':i===1?'rgba(192,192,192,0.25)':i===2?'rgba(205,127,50,0.25)':'rgba(255,255,255,0.07)'}`,animationDelay:`${i*0.07}s`, boxShadow:'0 12px 34px rgba(0,0,0,0.2)'}}>
-                  <div className="flex items-center gap-4 p-5" style={{borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{background:i===0?'rgba(242,166,35,0.12)':i===1?'rgba(192,192,192,0.1)':i===2?'rgba(205,127,50,0.1)':'rgba(255,255,255,0.04)',border:`0.5px solid ${i===0?'rgba(242,166,35,0.35)':i===1?'rgba(192,192,192,0.25)':i===2?'rgba(205,127,50,0.25)':'rgba(255,255,255,0.1)'}`}}>
-                      {rankBadge[team.rank]||<span className="font-bebas text-xl text-muted">{team.rank}</span>}
+                <div key={i} className="rounded-2xl overflow-hidden transition-all sm:hover:translate-x-1 anim-1" style={{background:'#13131f',border:`0.5px solid ${i===0?'rgba(242,166,35,0.35)':i===1?'rgba(192,192,192,0.25)':i===2?'rgba(205,127,50,0.25)':'rgba(255,255,255,0.07)'}`,animationDelay:`${i*0.07}s`, boxShadow:'0 12px 34px rgba(0,0,0,0.2)'}}>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-4 sm:p-5" style={{borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0" style={{background:i===0?'rgba(242,166,35,0.12)':i===1?'rgba(192,192,192,0.1)':i===2?'rgba(205,127,50,0.1)':'rgba(255,255,255,0.04)',border:`0.5px solid ${i===0?'rgba(242,166,35,0.35)':i===1?'rgba(192,192,192,0.25)':i===2?'rgba(205,127,50,0.25)':'rgba(255,255,255,0.1)'}`}}>
+                      {rankBadge[team.rank]&&!team.is_shared_rank?rankBadge[team.rank]:<span className="font-bebas text-xl text-muted">{team.is_shared_rank ? `T-${team.rank}` : team.rank}</span>}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-bebas text-2xl tracking-[2px]">{team.team_name}</div>
-                      <div className="text-xs text-muted">{team.owner}</div>
+                      <div className="font-bebas text-xl sm:text-2xl tracking-[2px] break-words">{team.team_name}</div>
+                      <div className="text-xs text-muted truncate">{team.owner}</div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-bebas text-3xl tracking-[2px] text-gold">{team.overall_score}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-24 h-1 rounded overflow-hidden" style={{background:'rgba(255,255,255,0.07)'}}>
+                    <div className="text-right shrink-0">
+                      <div className="font-bebas text-2xl sm:text-3xl tracking-[2px] text-gold">{team.overall_score}</div>
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="hidden sm:block w-24 h-1 rounded overflow-hidden" style={{background:'rgba(255,255,255,0.07)'}}>
                           <div className="h-full rounded" style={{width:`${team.overall_score}%`,background:'linear-gradient(90deg,#BA7517,#F2A623)',transition:'width 1s ease'}}/>
                         </div>
                         <span className="text-[10px] px-2 py-0.5 rounded font-bold tracking-widest uppercase whitespace-nowrap" style={{background:`${predictColor[team.predicted_finish]||'#7A7870'}15`,color:predictColor[team.predicted_finish]||'#7A7870',border:`0.5px solid ${predictColor[team.predicted_finish]||'#7A7870'}40`}}>
@@ -445,9 +557,9 @@ export default function AnalysisPage() {
                             <div className="font-bebas text-2xl tracking-[2px]" style={{color:team.squad_status?.is_complete ? '#4CAF7D' : '#F07050'}}>
                               {team.squad_status?.completion_pct ?? 0}%
                             </div>
-                            {!!team.score_breakdown?.penalty_points && (
+                            {!!(team.score_breakdown?.penalty_points ?? team.total_penalty) && (
                               <div className="text-[10px] uppercase tracking-[1px]" style={{color:'#F07050'}}>
-                                -{team.score_breakdown.penalty_points} penalty
+                                -{team.score_breakdown?.penalty_points ?? team.total_penalty} penalty
                               </div>
                             )}
                           </div>
@@ -490,7 +602,49 @@ export default function AnalysisPage() {
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-4 mb-4">
+                    {!!team.breakdown && (
+                      <div className="mb-4">
+                        <div className="text-[10px] tracking-[2px] uppercase text-muted mb-2">Score Breakdown (Weighted {team.weighted_team_score} − Penalties {team.total_penalty ?? 0} = {team.overall_score})</div>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          {[
+                            ['Best XI', team.breakdown.playing_xi],
+                            ['Bench', team.breakdown.bench_strength],
+                            ['Balance', team.breakdown.squad_balance],
+                            ['Budget Val', team.breakdown.budget_efficiency],
+                            ['Completion', `${team.breakdown.squad_completion}%`],
+                          ].map(([label, val]) => (
+                            <div key={label} className="rounded-xl p-2.5 text-center" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.06)'}}>
+                              <div className="text-[10px] text-muted uppercase tracking-[1px] mb-0.5">{label}</div>
+                              <div className="font-bebas text-2xl tracking-[1px]">{val}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {!!team.penalty_breakdown?.length && (
+                      <div className="mb-4 rounded-xl p-3" style={{background:'rgba(216,90,48,0.08)',border:'0.5px solid rgba(216,90,48,0.3)'}}>
+                        <div className="text-[10px] tracking-[2px] uppercase mb-1.5" style={{color:'#F07050'}}>
+                          Penalties & Missing Roles (-{team.total_penalty} pts{team.combined_cap_applied ? ` · capped from -${team.raw_combined_penalty} at -30` : ''})
+                        </div>
+                        <div className="space-y-1">
+                          {team.penalty_breakdown.map((pb, idx) => (
+                            <div key={`${pb.key}-${idx}`} className="flex justify-between gap-2 text-xs">
+                              <span>{pb.label}</span>
+                              <span className="font-mono font-bold shrink-0" style={{color:'#F07050'}}>{pb.points}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {!!team.xi_unverified_notes?.length && (
+                      <div className="mb-4 px-3 py-2 rounded-lg text-[11px]" style={{background:'rgba(242,166,35,0.08)',border:'0.5px solid rgba(242,166,35,0.32)',color:'#F2A623'}}>
+                        ⚠️ {team.xi_unverified_notes.join(' · ')}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                       <div>
                         <div className="text-[10px] tracking-[2px] uppercase mb-2" style={{color:'#4CAF7D'}}>✅ Strengths</div>
                         <div className="space-y-1.5">
@@ -505,12 +659,75 @@ export default function AnalysisPage() {
                       </div>
                     </div>
 
-                    {team.best_xi?.length>0&&(
+                    {team.best_xi_players?.length > 0 ? (
+                      <div className="mb-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div className="text-[10px] tracking-[2px] uppercase text-gold">
+                            Automatic Best Playing XI ({team.best_xi_players.length}/11 · Batting Order)
+                          </div>
+                          {team.xi_compliance_status && (
+                            <span
+                              className="text-[9px] font-bold uppercase tracking-[1px] px-2 py-0.5 rounded-full"
+                              style={
+                                team.xi_compliance_status === 'valid'
+                                  ? { background: 'rgba(76,175,125,0.14)', border: '0.5px solid rgba(76,175,125,0.4)', color: '#6DCFA0' }
+                                  : team.xi_compliance_status === 'unverified'
+                                  ? { background: 'rgba(242,166,35,0.14)', border: '0.5px solid rgba(242,166,35,0.4)', color: '#F2A623' }
+                                  : { background: 'rgba(216,90,48,0.14)', border: '0.5px solid rgba(216,90,48,0.4)', color: '#F07050' }
+                              }
+                            >
+                              {team.xi_compliance_status === 'valid'
+                                ? 'Verified Valid XI'
+                                : team.xi_compliance_status === 'unverified'
+                                ? 'Unverified (Openers)'
+                                : team.xi_compliance_status === 'incomplete'
+                                ? 'Incomplete XI'
+                                : 'Non-Compliant XI'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                          {team.best_xi_players.map((p, j) => (
+                            <div key={`${p.name}-${j}`} className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-2 rounded-lg" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
+                              <div className="min-w-0">
+                                <div className="font-semibold truncate">
+                                  {j + 1}. {p.name}{p.is_overseas ? ' ✈️' : ''}
+                                  {p.opener_classification === 'primary' && <span className="ml-1 text-[8px] px-1 py-0.5 rounded uppercase" style={{background:'rgba(242,166,35,0.18)',color:'#F2A623'}}>OP</span>}
+                                  {p.opener_classification === 'secondary' && <span className="ml-1 text-[8px] px-1 py-0.5 rounded uppercase" style={{background:'rgba(100,149,237,0.18)',color:'#8ABCE8'}}>OP*</span>}
+                                </div>
+                                <div className="text-[9px] text-muted uppercase">{p.role} · IPL {p.stats_total_ipl?.runs ?? '—'}R / {p.stats_total_ipl?.wickets ?? '—'}W · Last {p.stats_last_ipl?.runs ?? '—'}R · T20 {p.stats_total_t20?.runs ?? '—'}R</div>
+                              </div>
+                              <span className="font-mono font-bold text-gold shrink-0">{p.player_score}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : team.best_xi?.length > 0 && (
                       <div className="mb-4">
                         <div className="text-[10px] tracking-[2px] uppercase text-muted mb-2">Predicted Best XI</div>
-                        <div className="grid grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                           {team.best_xi.map((p,j)=><div key={j} className="text-[10px] px-2 py-1.5 rounded-lg text-center text-muted truncate" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.06)'}}>{p}</div>)}
                         </div>
+                      </div>
+                    )}
+
+                    {team.bench_players?.length > 0 && (
+                      <div className="mb-4">
+                        <div className="text-[10px] tracking-[2px] uppercase text-muted mb-2">Bench Players ({team.bench_players.length})</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {team.bench_players.map((p, j) => (
+                            <span key={`${p.name}-${j}`} className="text-[10px] px-2.5 py-1 rounded-full" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.08)'}}>
+                              {p.name}{p.is_overseas ? ' ✈️' : ''} · {p.role} · <strong className="font-mono text-gold">{p.player_score}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {!!team.improvement_suggestions?.length && (
+                      <div className="mb-4 text-xs text-muted">
+                        <span className="uppercase tracking-[1px] text-[10px] text-gold font-bold mr-2">Suggestions:</span>
+                        {team.improvement_suggestions.join(' · ')}
                       </div>
                     )}
 
@@ -527,8 +744,15 @@ export default function AnalysisPage() {
               </div>
             )}
 
-            <div className="mt-10 text-center">
+            <div className="mt-10 text-center space-y-3">
               <button onClick={()=>window.print()} className="btn-gold">⬇ Download Analysis PDF</button>
+              {analysis?.enrichment_attribution && (
+                <div className="text-[10px] text-muted max-w-2xl mx-auto">
+                  {analysis.scoring_version ? `Scoring v${analysis.scoring_version} · ` : ''}
+                  {analysis.enrichment_data_cutoff ? `IPL data through ${analysis.enrichment_data_cutoff} · ` : ''}
+                  {analysis.enrichment_attribution}
+                </div>
+              )}
             </div>
           </div>
         )}

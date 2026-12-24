@@ -47,7 +47,7 @@ const AUCTION_MODES = {
     minMaxOverseas: 4,
     maxMaxOverseas: 6,
     allowedMaxOverseas: [4, 5, 6],
-    hasPendingAnalysis: true,
+    hasPendingAnalysis: false,
   },
   football: {
     id: 'football',

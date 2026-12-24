@@ -11,6 +11,10 @@ const {
   normalizeAnalysis,
   getSquadCompletionPenalty,
   stripInternalAnalysisFields,
+  computeLegendsStatBlockScore,
+  computeLegendsLeaders,
+  getPlayerPerformanceSignals,
+  estimatePlayerValue,
 } = analysisModule
 
 test('DEFAULT_GEMINI_MODELS starts with newer Gemini models', () => {
@@ -143,4 +147,65 @@ test('normalizeAnalysis applies incomplete squad-size penalty exactly once and s
 
   const clean = stripInternalAnalysisFields(normalized)
   assert.equal('raw_overall_score' in clean.ranked_teams[0], false)
+})
+
+test('Legends analysis excludes current form and rewards runs, wickets, SR, economy, fours/sixes & WK stumpings', () => {
+  const highLegend = {
+    name: 'Legend Batter',
+    role: 'wicketkeeper',
+    is_capped: true,
+    is_overseas: false,
+    stats_total_ipl: { matches: 250, runs: 6000, wickets: 0, average: 40, strike_rate: 145, fifties: 40, hundreds: 4, fours: 450, sixes: 250, stumpings: 42 },
+    stats_last_ipl: { matches: 14, runs: 450, wickets: 0, strike_rate: 155, fifties: 4, fours: 35, sixes: 22, stumpings: 4 },
+    stats_total_t20: { matches: 350, runs: 8500, wickets: 0, strike_rate: 140, fifties: 55, hundreds: 5 },
+  }
+  const lowLegend = {
+    name: 'Role Player',
+    role: 'batsman',
+    is_capped: true,
+    is_overseas: false,
+    stats_total_ipl: { matches: 40, runs: 600, wickets: 0, average: 20, strike_rate: 112, fifties: 2, hundreds: 0 },
+    stats_last_ipl: { matches: 6, runs: 80, wickets: 0, strike_rate: 105, fifties: 0 },
+    stats_total_t20: { matches: 60, runs: 1000, wickets: 0, strike_rate: 115, fifties: 3, hundreds: 0 },
+  }
+  const bowlerLegend = {
+    name: 'Pace Ace',
+    role: 'bowler',
+    is_capped: true,
+    is_overseas: true,
+    stats_total_ipl: { matches: 150, runs: 100, wickets: 185, economy: 7.1 },
+    stats_last_ipl: { matches: 14, runs: 10, wickets: 20, economy: 6.8 },
+    stats_total_t20: { matches: 240, runs: 200, wickets: 300, economy: 7.0 },
+  }
+
+  const sig = getPlayerPerformanceSignals(highLegend, 'ipl_legends')
+  assert.equal(sig.current_score, 0)
+  assert.equal(sig.trend_score, 0)
+  assert.ok(sig.ipl_career_score > 75)
+  assert.ok(estimatePlayerValue(highLegend, 'ipl_legends') > estimatePlayerValue(lowLegend, 'ipl_legends'))
+
+  // Adding sixes/fours/stumpings must boost score automatically
+  const withoutBonus = computeLegendsStatBlockScore(
+    { matches: 150, runs: 3000, strike_rate: 135, fifties: 15, average: 30 },
+    'total_ipl'
+  )
+  const withBonus = computeLegendsStatBlockScore(
+    { matches: 150, runs: 3000, strike_rate: 135, fifties: 15, average: 30, fours: 250, sixes: 120, stumpings: 20 },
+    'total_ipl'
+  )
+  assert.ok(withBonus > withoutBonus)
+
+  const leaders = computeLegendsLeaders([
+    { team_name: 'CSK', players: [highLegend, lowLegend] },
+    { team_name: 'MI', players: [bowlerLegend] },
+  ])
+  assert.equal(leaders.most_runs.player_name, 'Legend Batter')
+  assert.equal(leaders.most_wickets.player_name, 'Pace Ace')
+  assert.equal(leaders.best_strike_rate.player_name, 'Legend Batter')
+  assert.equal(leaders.best_economy.player_name, 'Pace Ace')
+  assert.equal(leaders.most_sixes.player_name, 'Legend Batter')
+  assert.equal(leaders.most_fours.player_name, 'Legend Batter')
+  assert.equal(leaders.most_stumpings.player_name, 'Legend Batter')
+  assert.equal(leaders.boundary_data_present, true)
+  assert.equal(leaders.stumping_data_present, true)
 })

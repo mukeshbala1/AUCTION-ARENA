@@ -51,7 +51,7 @@ export const AUCTION_MODES = {
     allowedMaxOverseas: [4, 5, 6],
     isCricket: true,
     isEnabled: true,
-    hasPendingAnalysis: true,
+    hasPendingAnalysis: false,
   },
   football: {
     id: 'football',

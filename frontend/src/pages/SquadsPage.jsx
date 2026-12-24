@@ -58,7 +58,6 @@ export default function SquadsPage() {
   }
 
   const sportLabel = { ipl:'🏏 Indian Premier League', ipl_legends:'🏆 Greatest IPL Players', football:'⚽ World Football', kabaddi:'🏟️ Legacy Room' }
-  const isLegends = room?.sport === 'ipl_legends'
   const totalSpent = useMemo(
     () => squads.reduce((a, s) => a + ((room?.purse_lakhs || 0) - s.purse_remaining_lakhs), 0),
     [room?.purse_lakhs, squads]
@@ -78,29 +77,29 @@ export default function SquadsPage() {
   return (
     <div className="min-h-screen bg-bg relative">
       
-      <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
-        <div className="flex gap-2">
+      <nav className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
+        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => goTo(`/export/${code}`, 'export')}
             disabled={busyAction !== ''}
-            className="btn-outline text-xs"
-            style={{padding:'0.5rem 1rem', opacity: busyAction !== '' && busyAction !== 'export' ? 0.6 : 1}}
+            className="btn-outline text-[11px] sm:text-xs whitespace-nowrap rounded-lg"
+            style={{padding:'0.45rem 0.7rem', borderRadius:'0.5rem', opacity: busyAction !== '' && busyAction !== 'export' ? 0.6 : 1}}
           >
-            {busyAction === 'export' ? '⏳ Opening…' : '📊 Export Excel'}
+            {busyAction === 'export' ? '⏳…' : <><span>📊 Export</span><span className="hidden sm:inline">&nbsp;Excel</span></>}
           </button>
           <button
             onClick={() => goTo(`/analysis/${code}`, 'analysis')}
             disabled={busyAction !== ''}
-            className="text-xs px-4 py-2 rounded-lg font-bold transition-all"
+            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg font-bold transition-all whitespace-nowrap"
             style={{background:'rgba(76,175,125,0.12)',color:'#4CAF7D',border:'0.5px solid rgba(76,175,125,0.25)', opacity: busyAction !== '' && busyAction !== 'analysis' ? 0.6 : 1}}
           >
-            {busyAction === 'analysis' ? '⏳ Opening…' : (isLegends ? '📋 View Results' : '🤖 AI Analysis')}
+            {busyAction === 'analysis' ? '⏳…' : <><span>🤖 </span><span className="hidden sm:inline">AI </span><span>Analysis</span></>}
           </button>
         </div>
       </nav>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-8 pt-24 pb-12">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-20 sm:pt-24 pb-12">
         {/* BACK BUTTON */}
         <Link to="/dashboard" className="inline-flex items-center gap-2 text-xs font-bold tracking-[2px] uppercase text-muted hover:text-gold transition-colors mb-6 anim-1">
           <span className="text-lg leading-none">←</span> Back to Dashboard
@@ -231,7 +230,7 @@ export default function SquadsPage() {
                     className="flex-1 py-2 rounded-lg text-center text-xs font-bold transition-all"
                     style={{background:'rgba(76,175,125,0.08)',color:'#4CAF7D',border:'0.5px solid rgba(76,175,125,0.2)', opacity: busyAction !== '' && busyAction !== 'analysis' ? 0.6 : 1}}
                   >
-                    {busyAction === 'analysis' ? '⏳ Opening…' : (isLegends ? '📋 Results' : '🤖 Analyse')}
+                    {busyAction === 'analysis' ? '⏳ Opening…' : '🤖 Analyse'}
                   </button>
                 </div>
               </div>
