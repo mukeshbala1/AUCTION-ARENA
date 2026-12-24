@@ -75,8 +75,8 @@ export default function JoinRoomPage() {
     }
   }
 
-  const sportIcon = { ipl:'🏏', kabaddi:'🤼', football:'⚽' }
-  const sportName = { ipl:'IPL Cricket', kabaddi:'Pro Kabaddi', football:'World Football' }
+  const sportIcon = { ipl:'🏏', ipl_legends:'🏆', football:'⚽', kabaddi:'🏟️' }
+  const sportName = { ipl:'Indian Premier League', ipl_legends:'Greatest IPL Players', football:'World Football', kabaddi:'Legacy Room' }
   const statusColor = { waiting:'#F2A623', active:'#4CAF7D', paused:'#4CAF7D', finished:'#7A7870' }
 
   return (
@@ -156,10 +156,10 @@ export default function JoinRoomPage() {
               <div className="mb-4">
                 <div className="flex justify-between text-xs mb-2">
                   <span className="text-muted">Players in Room</span>
-                  <span className="font-bold">{room.room_teams?.length||0} / {room.max_teams||10} teams</span>
+                  <span className="font-bold">{room.room_teams?.length||0} / {room.sport==='ipl_legends'?8:(room.max_teams||10)} teams</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{background:'rgba(255,255,255,0.07)'}}>
-                  <div className="h-full rounded-full" style={{width:`${((room.room_teams?.length||0)/(room.max_teams||10))*100}%`,background:'linear-gradient(90deg,#BA7517,#F2A623)'}}/>
+                  <div className="h-full rounded-full" style={{width:`${Math.min(100,((room.room_teams?.length||0)/(room.sport==='ipl_legends'?8:(room.max_teams||10)))*100)}%`,background:'linear-gradient(90deg,#BA7517,#F2A623)'}}/>
                 </div>
               </div>
 

@@ -58,7 +58,7 @@ export default function LoginPage() {
     )
   }
 
-  const TICKER = ['🔨 Virat Kohli → ₹21 Cr · IPL','🔨 Pardeep Narwal → ₹1.65 Cr · PKL','🔨 Kylian Mbappé → €120M · Football','🔨 Jasprit Bumrah → ₹18 Cr · IPL','🔨 Erling Haaland → €110M · Football','🔨 Rashid Khan → ₹8.5 Cr · IPL']
+  const TICKER = ['🔨 Virat Kohli → ₹21 Cr · IPL','🔨 MS Dhoni → ₹18 Cr · Legends','🔨 Kylian Mbappé → €120M · Football','🔨 Jasprit Bumrah → ₹18 Cr · IPL','🔨 AB de Villiers → ₹16.5 Cr · Legends','🔨 Rashid Khan → ₹8.5 Cr · IPL']
 
   return (
     <div className="min-h-screen bg-bg flex relative">
@@ -74,7 +74,7 @@ export default function LoginPage() {
           </h1>
           <p className="text-muted text-base leading-relaxed max-w-sm mb-8">Real-time IPL-style auctions. Voice announced. AI ranked. Built for serious fantasy players.</p>
           <div className="flex gap-2 flex-wrap mb-8">
-            {['🏏 IPL Cricket','🤼 Kabaddi','⚽ Football'].map(s=>(
+            {['🏏 IPL Cricket','🏆 IPL Legends','⚽ Football'].map(s=>(
               <span key={s} className="text-xs font-semibold px-3 py-1.5 rounded-full" style={{background:'rgba(255,90,0,0.08)',color:'#FF5A00',border:'0.5px solid rgba(255,90,0,0.2)'}}>{s}</span>
             ))}
           </div>

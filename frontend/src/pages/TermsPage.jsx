@@ -80,7 +80,7 @@ export default function TermsPage() {
 
           <Section title="5. Content &amp; Intellectual Property">
             <p>
-              The names, player data, league names (IPL, Pro Kabaddi, etc.), and sport references used on this platform are included for simulation purposes only. Auction Arena is <strong className="text-white">not affiliated with, endorsed by, or in partnership with</strong> the Indian Premier League (IPL), BCCI, PKL, or any other sports organisation or governing body.
+              The names, player data, league names (IPL, IPL Legends, etc.), and sport references used on this platform are included for simulation purposes only. Auction Arena is <strong className="text-white">not affiliated with, endorsed by, or in partnership with</strong> the Indian Premier League (IPL), BCCI, or any other sports organisation or governing body.
             </p>
             <p className="mt-3">
               All platform code, design, and original assets are the intellectual property of Auction Arena. You may not copy, reproduce, or distribute them without written consent.

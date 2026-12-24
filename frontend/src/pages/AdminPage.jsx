@@ -128,7 +128,7 @@ const SportForm = ({ sport }) => {
 
 export default function AdminPage() {
   const [activeSport, setActiveSport] = useState('cricket');
-  const sports = ['cricket', 'kabaddi', 'football'];
+  const sports = ['cricket', 'ipl_legends', 'football'];
 
   return (
     <div className="min-h-screen bg-bg text-white p-8">

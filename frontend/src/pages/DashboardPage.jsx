@@ -8,7 +8,7 @@ import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvide
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', name:'IPL Cricket', full:'Indian Premier League', isComingSoon:false, color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.35)', stats:[['235','Players'],['₹120Cr','Purse'],['8','Overseas']] },
-  { id:'kabaddi', icon:'🤼', name:'Pro Kabaddi', full:'Pro Kabaddi League', isComingSoon:true, color:'#D85A30', glow:'rgba(216,90,48,0.12)', border:'rgba(216,90,48,0.35)', stats:[['200+','Players'],['₹4Cr','Purse'],['3','Roles']] },
+  { id:'ipl_legends', icon:'🏆', name:'IPL LEGENDS', full:'GREATEST IPL PLAYERS', isComingSoon:false, color:'#F2A623', glow:'rgba(242,166,35,0.12)', border:'rgba(242,166,35,0.35)', stats:[['150','Players'],['₹120Cr','Purse'],['8 Max','Teams']] },
   { id:'football', icon:'⚽', name:'World Football', full:'World Football', isComingSoon:true, color:'#4CAF7D', glow:'rgba(76,175,125,0.12)', border:'rgba(76,175,125,0.35)', stats:[['500+','Players'],['₹200M','Budget'],['10','Positions']] },
 ]
 const SC = { waiting:{bg:'rgba(242,166,35,0.1)',c:'#F2A623',l:'Waiting'}, active:{bg:'rgba(76,175,125,0.1)',c:'#4CAF7D',l:'Live'}, finished:{bg:'rgba(255,255,255,0.05)',c:'#7A7870',l:'Finished'} }
@@ -106,7 +106,7 @@ export default function DashboardPage() {
     if (data) setFeedbacks(data)
   }
 
-  const sColor = { ipl:'#F2A623', kabaddi:'#D85A30', football:'#4CAF7D' }
+  const sColor = { ipl:'#F2A623', ipl_legends:'#F2A623', football:'#4CAF7D', kabaddi:'#D85A30' }
 
   // 1. Handle Feedback Submit (Save to DB AND Send Email with Thank You Popup)
   const handleFeedbackSubmit = async (e) => {
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                     <span className="w-2 h-2 rounded-full" style={{background:sColor[room.sport]||'#888'}}/>
                     <span className="font-mono font-bold tracking-[2px]">{room.code}</span>
                   </div>
-                  <div className="px-3 py-4 text-sm text-muted capitalize">{room.sport==='ipl'?'IPL':room.sport==='kabaddi'?'Kabaddi':'Football'}</div>
+                  <div className="px-3 py-4 text-sm text-muted capitalize">{room.sport==='ipl'?'IPL':room.sport==='ipl_legends'?'IPL Legends':room.sport==='football'?'Football':'Legacy'}</div>
                   <div className="px-3 py-4 text-sm">—</div>
                   <div className="px-3 py-4">
                     <span className="text-xs px-2 py-1 rounded font-bold tracking-widest uppercase" style={{background:sc.bg,color:sc.c}}>{sc.l}</span>
@@ -427,7 +427,7 @@ export default function DashboardPage() {
                         <span className="w-2 h-2 rounded-full shrink-0" style={{background:sColor[room.sport]||'#888'}}/>
                         <span className="font-mono font-bold tracking-[2px] text-sm">{room.code}</span>
                       </div>
-                      <div className="text-xs text-muted mt-1 capitalize">{room.sport==='ipl'?'IPL':room.sport==='kabaddi'?'Kabaddi':'Football'}</div>
+                      <div className="text-xs text-muted mt-1 capitalize">{room.sport==='ipl'?'IPL':room.sport==='ipl_legends'?'IPL Legends':room.sport==='football'?'Football':'Legacy'}</div>
                     </div>
                     <span className="text-[10px] px-2 py-1 rounded font-bold tracking-widest uppercase shrink-0" style={{background:sc.bg,color:sc.c}}>{sc.l}</span>
                   </div>

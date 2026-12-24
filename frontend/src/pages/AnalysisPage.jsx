@@ -135,7 +135,7 @@ export default function AnalysisPage() {
 
   return (
     <div className="min-h-screen bg-bg relative">
-      {phase==='results'&&<Confetti/>}
+      {phase==='results'&&!analysis?.analysis_pending&&<Confetti/>}
 
       <nav className="fixed top-0 left-0 right-0 z-50 px-8 py-4 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
         <span className="font-bebas text-2xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
@@ -186,8 +186,70 @@ export default function AnalysisPage() {
           </div>
         )}
 
+        {/* LEGENDS TEMPORARY RESULTS (No scoring/ranking/winner yet) */}
+        {phase==='results' && analysis?.analysis_pending && (
+          <div>
+            <div className="text-xs tracking-[3px] uppercase flex items-center gap-3 mb-2 anim-1" style={{color:'#F5C451'}}>
+              🏆 Greatest IPL Players · Final Squads<div className="flex-1 h-px" style={{background:'rgba(245,196,81,0.28)'}}/>
+            </div>
+            <div className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] tracking-[1px] uppercase font-bold"
+                 style={{background:'rgba(245,196,81,0.12)',border:'0.5px solid rgba(245,196,81,0.4)',color:'#F5C451'}}>
+              Scoring Rules Pending — Raw Squad Summary Only
+            </div>
+            <h1 className="font-bebas text-5xl tracking-[3px] mb-1 anim-2">Legends <span className="text-gold">Results</span></h1>
+            <p className="text-muted text-sm mb-8 anim-3">
+              {analysis.message || 'Team rankings, points, and winner calculation are intentionally disabled until the Greatest IPL Players scoring system is finalized.'}
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {(analysis.teams || []).map((team, idx) => (
+                <div key={`${team.team_name}-${idx}`} className="surface p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3 mb-4 pb-3" style={{borderBottom:'0.5px solid rgba(255,255,255,0.08)'}}>
+                    <div>
+                      <h2 className="font-bebas text-2xl tracking-[2px] text-gold">{team.team_name}</h2>
+                      <p className="text-xs text-muted">{team.owner}</p>
+                    </div>
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg" style={{background:'rgba(245,196,81,0.1)',color:'#F5C451',border:'0.5px solid rgba(245,196,81,0.3)'}}>
+                      {team.squad_size} / {analysis.room_settings?.squad_limit || 15}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+                    {[
+                      ['Indian', team.indian_count],
+                      ['Overseas', team.overseas_count],
+                      ['Spent', fmt(team.total_spent || 0)],
+                      ['Remaining', fmt(team.purse_remaining || 0)],
+                    ].map(([label, value]) => (
+                      <div key={label} className="p-2.5 rounded-xl text-center" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
+                        <div className="font-mono text-sm font-bold">{value}</div>
+                        <div className="text-[10px] uppercase tracking-wider text-muted mt-0.5">{label}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                    {(team.players || []).map((p, pIdx) => (
+                      <div key={`${p.name}-${pIdx}`} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.06)'}}>
+                        <div className="min-w-0 flex-1">
+                          <span className="font-semibold truncate">{p.name}{p.is_overseas ? ' ✈️' : ''}</span>
+                          <span className="text-muted uppercase text-[10px] ml-2">{p.role}</span>
+                        </div>
+                        <span className="font-mono font-bold text-gold shrink-0">{fmt(p.price_paid || 0)}</span>
+                      </div>
+                    ))}
+                    {(team.players || []).length === 0 && (
+                      <div className="text-center text-muted text-xs py-4">No players purchased</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* RESULTS */}
-        {phase==='results' && analysis && (
+        {phase==='results' && analysis && !analysis.analysis_pending && (
           <div>
             <div className="text-xs tracking-[3px] uppercase flex items-center gap-3 mb-2 anim-1" style={{color:'#4CAF7D'}}>
               Gemini · Squad Intelligence<div className="flex-1 h-px" style={{background:'rgba(76,175,125,0.2)'}}/>

@@ -44,8 +44,9 @@ export default function ExportPage() {
         .eq('room_id', room.id)
         .order('joined_at', { ascending: true })
 
+      const playerTable = room.sport === 'ipl_legends' ? 'ipl_legends_players' : 'players'
       const allSquads = await Promise.all((teams||[]).map(async t => {
-        const { data: picks } = await supabase.from('squad_picks').select('*, player:players(*)').eq('team_id', t.id).order('price_paid_lakhs',{ascending:false})
+        const { data: picks } = await supabase.from('squad_picks').select(`*, player:${playerTable}(*)`).eq('team_id', t.id).order('price_paid_lakhs',{ascending:false})
         return { ...t, players: (picks||[]).map(p=>({...p.player, price_paid_lakhs:p.price_paid_lakhs})) }
       }))
 
@@ -68,16 +69,13 @@ export default function ExportPage() {
     const a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`AuctionArena_${code}.csv`; a.click()
   }
 
-  const cols = sport==='ipl'
+  const isCricket = sport==='ipl' || sport==='ipl_legends'
+  const cols = isCricket
     ? ['#','Player','Role','Country','Overseas','Capped','Batting','Bowling','Base(L)','Sold(L)','IPL M','IPL Runs','IPL Wkts','IPL Avg','IPL SR','T20 M','T20 Runs','T20 Wkts']
-    : sport==='kabaddi'
-    ? ['#','Player','Role','Country','Base(L)','Sold(L)','PKL M','Raid Pts','Tackle Pts','Super Raids']
     : ['#','Player','Position','Country','Base(L)','Sold(L)','Matches','Goals','Assists','CS','Rating']
 
-  const getRow = (p, i) => sport==='ipl'
+  const getRow = (p, i) => isCricket
     ? [i+1,p.name,p.role,p.country,p.is_overseas?'Yes':'No',p.is_capped?'Capped':'Uncap',p.batting_style||'—',p.bowling_style||'—',p.base_price_lakhs,p.price_paid_lakhs,p.stats_total_ipl?.matches||0,p.stats_total_ipl?.runs||0,p.stats_total_ipl?.wickets||0,p.stats_total_ipl?.average||0,p.stats_total_ipl?.strike_rate||0,p.stats_total_t20?.matches||0,p.stats_total_t20?.runs||0,p.stats_total_t20?.wickets||0]
-    : sport==='kabaddi'
-    ? [i+1,p.name,p.role,p.country,p.base_price_lakhs,p.price_paid_lakhs,p.stats_total_ipl?.matches||0,p.stats_total_ipl?.raid_points||0,p.stats_total_ipl?.tackle_points||0,p.stats_total_ipl?.super_raids||0]
     : [i+1,p.name,p.role,p.country,p.base_price_lakhs,p.price_paid_lakhs,p.stats_total_ipl?.matches||0,p.stats_total_ipl?.goals||0,p.stats_total_ipl?.assists||0,p.stats_total_ipl?.clean_sheets||0,p.stats_total_ipl?.rating||0]
 
   if (loading) return <div className="min-h-screen bg-bg flex items-center justify-center"><div className="text-5xl" style={{animation:'spin 1s linear infinite'}}>⚡</div></div>

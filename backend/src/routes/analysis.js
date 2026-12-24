@@ -1,4 +1,5 @@
 const express = require('express')
+const { buildPlayerEmbed, getAuctionMode } = require('../utils/auctionModes')
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_GEMINI_MODELS = [
@@ -531,10 +532,12 @@ function createAnalysisRouter(supabase) {
         .eq('room_id', room.id)
       if (teamsError) throw teamsError
 
+      const mode = getAuctionMode(room.sport)
+      const playerEmbed = buildPlayerEmbed(room.sport)
       const [{ data: picks, error: picksError }, { data: lots, error: lotsError }] = await Promise.all([
         supabase
           .from('squad_picks')
-          .select('team_id, price_paid_lakhs, player:players(*)')
+          .select(`team_id, price_paid_lakhs, ${playerEmbed}`)
           .eq('room_id', room.id),
         supabase
           .from('auction_lots')
@@ -602,6 +605,45 @@ function createAnalysisRouter(supabase) {
 
       if (squads.length === 0) {
         return res.status(400).json({ error: 'No participating teams found for this bidding room.' })
+      }
+
+      // Greatest IPL Players: do NOT run scoring, rankings, ratings, or winner calculation yet.
+      if (mode.hasPendingAnalysis) {
+        return res.json({
+          mode: room.sport,
+          mode_label: mode.label,
+          analysis_pending: true,
+          message: 'Greatest IPL Players squad analysis & points system is pending. Final squad data is preserved below.',
+          room_code: roomCode,
+          room_settings: {
+            squad_limit: room.squad_limit,
+            purse_lakhs: room.purse_lakhs,
+            max_overseas: room.max_overseas,
+            max_teams: mode.maxTeams,
+          },
+          participant_team_count: squads.length,
+          generated_by: 'pending-rules',
+          teams: squads.map((sq) => {
+            const overseasCount = sq.players.filter((p) => p.is_overseas).length
+            const indianCount = sq.players.length - overseasCount
+            return {
+              team_name: sq.team_name,
+              owner: sq.owner || 'Unknown',
+              squad_size: sq.players.length,
+              indian_count: indianCount,
+              overseas_count: overseasCount,
+              total_spent: sq.purse_spent,
+              purse_remaining: sq.purse_remaining,
+              players: sq.players.map((p) => ({
+                name: p.name,
+                role: p.role,
+                country: p.country,
+                is_overseas: Boolean(p.is_overseas),
+                price_paid: p.price_paid,
+              })),
+            }
+          }),
+        })
       }
 
       const fallback = buildFallbackAnalysis(room, squads)

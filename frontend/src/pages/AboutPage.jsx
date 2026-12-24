@@ -94,7 +94,7 @@ export default function AboutPage() {
           <h2 className="font-sans font-semibold text-3xl sm:text-4xl text-white mb-6" style={{ letterSpacing: '-0.02em' }}>What is Auction Arena?</h2>
           <div className="text-muted text-sm leading-[1.9] space-y-4 font-medium">
             <p>
-              <strong className="text-white">Auction Arena</strong> is a free, real-time multiplayer auction simulator that lets groups of 2–10 players experience the excitement of a live sports auction — just like the ones conducted by the Indian Premier League (IPL), Pro Kabaddi League (PKL), and international football organisations.
+              <strong className="text-white">Auction Arena</strong> is a free, real-time multiplayer auction simulator that lets groups of 2–10 players experience the excitement of a live sports auction — including the Indian Premier League (IPL), Greatest IPL Players (IPL Legends), and international football.
             </p>
             <p>
               The platform is powered by a <strong className="text-white">server-side 15-second countdown timer</strong> — the same clock for every participant, with zero lag or desync. The moment a player goes unsold or a bid is placed, <strong className="text-white">every connected user sees it instantly</strong> through our Socket.io real-time infrastructure.
@@ -194,7 +194,7 @@ export default function AboutPage() {
           <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs hover:text-white transition-colors no-underline">Contact</Link>
         </div>
-        <p className="text-muted text-xs mt-4">© 2026 Auction Arena. Not affiliated with IPL, BCCI, PKL, or any sports body.</p>
+        <p className="text-muted text-xs mt-4">© 2026 Auction Arena. Not affiliated with IPL, BCCI, or any sports body.</p>
       </footer>
     </div>
   )

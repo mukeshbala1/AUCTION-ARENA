@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getPlayerEmbed } from '../lib/auctionModes'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
-const SPORT_COLOR = { ipl:'#F2A623', kabaddi:'#D85A30', football:'#4CAF7D' }
+const SPORT_COLOR = { ipl:'#F2A623', ipl_legends:'#F5C451', football:'#4CAF7D', kabaddi:'#D85A30' }
 const TC = ['#F2A623','#D85A30','#4CAF7D','#6495ED','#B57CF5','#4ECDC4','#FF6B6B','#FFE66D','#A8DADC','#F72585']
 const FLAGS = {'India':'🇮🇳','Australia':'🇦🇺','England':'🏴󠁧󠁢󠁥󠁮󠁧󠁿','South Africa':'🇿🇦','New Zealand':'🇳🇿','West Indies':'🇯🇲','Sri Lanka':'🇱🇰','Afghanistan':'🇦🇫','France':'🇫🇷','Norway':'🇳🇴','Netherlands':'🇳🇱','Spain':'🇪🇸','Brazil':'🇧🇷','Iran':'🇮🇷','Bangladesh':'🇧🇩'}
 const fmt = l => l>=100?`₹${(l/100).toFixed(0)} Cr`:`₹${l} L`
@@ -29,12 +30,13 @@ export default function SquadsPage() {
     }
     setRoom(room)
 
+    const playerEmbed = getPlayerEmbed(room.sport, '*')
     // Faster loading: fetch all teams + all picks in two queries (instead of one query per team).
     const [{ data: teams }, { data: picks }] = await Promise.all([
       supabase.from('room_teams').select('*, user:users(display_name,avatar_url)').eq('room_id', room.id),
       supabase
         .from('squad_picks')
-        .select('*, player:players(*), lot:auction_lots(lot_number,is_unsold_round)')
+        .select(`*, ${playerEmbed}, lot:auction_lots(lot_number,is_unsold_round)`)
         .eq('room_id', room.id)
         .order('picked_at', { ascending: false }),
     ])
@@ -55,7 +57,8 @@ export default function SquadsPage() {
     setLoading(false)
   }
 
-  const sportLabel = { ipl:'🏏 IPL Cricket', kabaddi:'🤼 Pro Kabaddi', football:'⚽ World Football' }
+  const sportLabel = { ipl:'🏏 Indian Premier League', ipl_legends:'🏆 Greatest IPL Players', football:'⚽ World Football', kabaddi:'🏟️ Legacy Room' }
+  const isLegends = room?.sport === 'ipl_legends'
   const totalSpent = useMemo(
     () => squads.reduce((a, s) => a + ((room?.purse_lakhs || 0) - s.purse_remaining_lakhs), 0),
     [room?.purse_lakhs, squads]
@@ -92,7 +95,7 @@ export default function SquadsPage() {
             className="text-xs px-4 py-2 rounded-lg font-bold transition-all"
             style={{background:'rgba(76,175,125,0.12)',color:'#4CAF7D',border:'0.5px solid rgba(76,175,125,0.25)', opacity: busyAction !== '' && busyAction !== 'analysis' ? 0.6 : 1}}
           >
-            {busyAction === 'analysis' ? '⏳ Opening…' : '🤖 AI Analysis'}
+            {busyAction === 'analysis' ? '⏳ Opening…' : (isLegends ? '📋 View Results' : '🤖 AI Analysis')}
           </button>
         </div>
       </nav>
@@ -198,7 +201,7 @@ export default function SquadsPage() {
                                  onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,0.03)'}
                                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
                               <span className="text-xs w-5 flex-shrink-0">{roleIcon(pick.player?.role)}</span>
-                              <span className="text-sm flex-1 min-w-0 truncate">{pick.player?.name}</span>
+                              <span className="text-sm flex-1 min-w-0 truncate">{pick.player?.name}{pick.player?.is_overseas ? ' ✈️' : ''}</span>
                               <span className="text-base flex-shrink-0">{FLAGS[pick.player?.country]||'🌍'}</span>
                               <span className="text-[10px] px-1.5 py-0.5 rounded flex-shrink-0" style={{background:'rgba(255,255,255,0.06)',color:'#7A7870'}}>
                                 #{pick.lot?.lot_number || '—'}
@@ -228,7 +231,7 @@ export default function SquadsPage() {
                     className="flex-1 py-2 rounded-lg text-center text-xs font-bold transition-all"
                     style={{background:'rgba(76,175,125,0.08)',color:'#4CAF7D',border:'0.5px solid rgba(76,175,125,0.2)', opacity: busyAction !== '' && busyAction !== 'analysis' ? 0.6 : 1}}
                   >
-                    {busyAction === 'analysis' ? '⏳ Opening…' : '🤖 Analyse'}
+                    {busyAction === 'analysis' ? '⏳ Opening…' : (isLegends ? '📋 Results' : '🤖 Analyse')}
                   </button>
                 </div>
               </div>

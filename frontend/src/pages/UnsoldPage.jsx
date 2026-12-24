@@ -123,34 +123,36 @@ export default function UnsoldPage() {
 
   const loadData = async () => {
     const { data: roomData } = await supabase.from('rooms')
+      .select('*')
+      .eq('code', code).single()
+
+    if (!roomData) return
+    const playerTable = roomData.sport === 'ipl_legends' ? 'ipl_legends_players' : 'players'
+    const { data: roomTeams } = await supabase.from('room_teams')
       .select(`
-        *, 
-        room_teams(
-          *, 
-          user:users(display_name),
-          squad_picks(
-            price_paid_lakhs,
-            player:players(name, role)
-          )
+        *,
+        user:users(display_name),
+        squad_picks(
+          price_paid_lakhs,
+          player:${playerTable}(name, role, is_overseas)
         )
       `)
-      .eq('code', code).single()
-      
-    if (!roomData) return
+      .eq('room_id', roomData.id)
+
     setRoom(roomData)
-    
-    const formattedTeams = (roomData.room_teams || []).map(t => ({
+
+    const formattedTeams = (roomTeams || []).map(t => ({
       ...t,
       picks: t.squad_picks || []
     }))
-    
+
     setTeams(formattedTeams)
-    
+
     const my = formattedTeams.find(t => t.user_id === user?.id)
     if (my) setMyTeam(my)
 
     const { data: unsold } = await supabase.from('auction_lots')
-      .select('*, player:players(*)')
+      .select(`*, player:${playerTable}(*)`)
       .eq('room_id', roomData.id)
       .eq('status', 'unsold')
     setUnsoldList(unsold || [])

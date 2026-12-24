@@ -14,6 +14,12 @@ const {
   validateBidAgainstState,
   resolveBidRequest,
 } = require('./src/utils/bidRules')
+const {
+  getAuctionMode,
+  buildPlayerEmbed,
+  buildLotInsertRow,
+  buildSquadPickInsertRow,
+} = require('./src/utils/auctionModes')
 const cluster = require('cluster')
 const app    = express()
 const server = http.createServer(app)
@@ -295,8 +301,9 @@ async function hydrateAuctionState(roomCode, room) {
     }
   }
 
+  const playerEmbed = buildPlayerEmbed(room.sport)
   let query = supabase.from('auction_lots')
-    .select('*, player:players(*)')
+    .select(`*, ${playerEmbed}`)
     .eq('room_id', room.id)
 
   if (state.phase === 'unsold_round') {
@@ -698,10 +705,39 @@ io.on('connection', socket => {
     const state = getState(roomCode)
     state.teamCount = room.room_teams.length
 
-    const { data: players } = await supabase.from('players')
-      .select('*').eq('sport', room.sport)
+    const mode = getAuctionMode(room.sport)
+    const playerEmbed = buildPlayerEmbed(room.sport)
+
+    if (mode.exactTeams && (room.room_teams || []).length !== mode.maxTeams) {
+      socket.emit('auction:error', {
+        code: 'INVALID_TEAM_COUNT',
+        message: `${mode.label} requires exactly ${mode.maxTeams} teams before starting.`,
+      })
+      return
+    }
+
+    let playerQuery = supabase.from(mode.playerTable).select('*').eq('is_active', true)
+    if (mode.filterBySport) {
+      playerQuery = playerQuery.eq('sport', room.sport)
+    }
+    const { data: players, error: playersError } = await playerQuery
+    if (playersError) {
+      console.error(`[auction][start] failed loading players for mode=${room.sport}`, playersError)
+      socket.emit('auction:error', {
+        code: 'PLAYER_LOAD_FAILED',
+        message: `Failed to load ${mode.label} player dataset.`,
+      })
+      return
+    }
 
     let ordered = [...(players || [])]
+    if (ordered.length === 0) {
+      socket.emit('auction:error', {
+        code: 'EMPTY_PLAYER_POOL',
+        message: `No active players found for ${mode.label}.`,
+      })
+      return
+    }
     if (room.player_order === 'shuffled') {
       for (let i = ordered.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -715,21 +751,25 @@ io.on('connection', socket => {
       })
     }
 
-    const lots = ordered.map((p, i) => ({
-      room_id: room.id, player_id: p.id, lot_number: i + 1,
-      status: 'pending', base_price_lakhs: p.base_price_lakhs
-    }))
+    const lots = ordered.map((p, i) =>
+      buildLotInsertRow({ roomId: room.id, sport: room.sport, player: p, lotNumber: i + 1 })
+    )
 
     const { error: delError } = await supabase.from('auction_lots').delete().eq('room_id', room.id)
     if (delError) console.error('Delete error:', delError)
     const chunkSize = 50
     for (let i = 0; i < lots.length; i += chunkSize) {
-      await supabase.from('auction_lots').insert(lots.slice(i, i + chunkSize))
+      const { error: lotInsertError } = await supabase.from('auction_lots').insert(lots.slice(i, i + chunkSize))
+      if (lotInsertError) {
+        console.error(`[auction][start] lot insert failed mode=${room.sport}`, lotInsertError)
+        socket.emit('auction:error', { code: 'LOT_INSERT_FAILED', message: lotInsertError.message })
+        return
+      }
     }
     await supabase.from('rooms').update({ status: 'active' }).eq('code', roomCode)
 
     const { data: createdLots } = await supabase.from('auction_lots')
-      .select('*, player:players(*)').eq('room_id', room.id).order('lot_number')
+      .select(`*, ${playerEmbed}`).eq('room_id', room.id).order('lot_number')
 
     state.lotQueue     = createdLots || []
     state.lotIdx       = -1
@@ -1055,9 +1095,10 @@ io.on('connection', socket => {
 
     let selectedLots = []
     if (selectedLotIds.length > 0) {
+      const playerEmbed = buildPlayerEmbed(room.sport)
       const { data } = await supabase
         .from('auction_lots')
-        .select('*, player:players(*)')
+        .select(`*, ${playerEmbed}`)
         .eq('room_id', room.id)
         .eq('is_unsold_round', true)
         .in('id', selectedLotIds)
@@ -1238,10 +1279,15 @@ async function sellPlayerUnlocked(roomCode, lot, options = {}) {
         overseas_count: isOverseas ? currentTeam.overseas_count + 1 : currentTeam.overseas_count,
       }).eq('id', teamId)
 
-      const { error: pickError } = await supabase.from('squad_picks').insert({
-        room_id: room?.id, team_id: teamId, player_id: resolvedLot.player_id,
-        lot_id: resolvedLot.id, price_paid_lakhs: amount
-      })
+      const { error: pickError } = await supabase.from('squad_picks').insert(
+        buildSquadPickInsertRow({
+          roomId: room?.id,
+          teamId,
+          lot: resolvedLot,
+          sport: room?.sport,
+          amountLakhs: amount,
+        })
+      )
       if (pickError) {
         console.error(`[auction][sell] squad pick insert failed room=${roomCode} lot=${resolvedLot?.lot_number || 'unknown'}`, pickError)
       }

@@ -41,11 +41,13 @@ export default function LobbyPage() {
       addLog(`✅ A team updated their ready status`)
     })
     socket.on('auction:started', () => navigate(`/auction/${code}`))
+    socket.on('auction:error', (err) => addLog(`❌ ${err?.message || 'Could not start auction'}`))
     return () => {
       socket.off('connect', handleConnect)
       socket.off('lobby:teams')
       socket.off('lobby:ready')
       socket.off('auction:started')
+      socket.off('auction:error')
     }
   }, [code, user])
 
@@ -121,7 +123,10 @@ export default function LobbyPage() {
   }
 
   const readyCount = teams.filter(t=>t.is_ready).length
-  const sportLabels = { ipl:'🏏 IPL Cricket', kabaddi:'🤼 Pro Kabaddi', football:'⚽ Football' }
+  const isLegends = room?.sport === 'ipl_legends'
+  const requiredTeams = 1
+  const maxTeams = isLegends ? 8 : 10
+  const sportLabels = { ipl:'🏏 Indian Premier League', ipl_legends:'🏆 Greatest IPL Players', football:'⚽ World Football', kabaddi:'🏟️ Legacy Room' }
 
   const displayRoomName = room?.room_name; 
   const actualAdminName = room?.admin?.display_name || 'Admin';
@@ -269,7 +274,8 @@ export default function LobbyPage() {
               <div className="p-5 space-y-2">
                 {/* 1. VIEW MODE (Read Only) */}
                 {room && !isEditing && [
-                  ['Sport', {ipl:'🏏 IPL',kabaddi:'🤼 Kabaddi',football:'⚽ Football'}[room.sport]],
+                  ['Sport', {ipl:'🏏 IPL',ipl_legends:'🏆 IPL Legends',football:'⚽ Football',kabaddi:'🏟️ Legacy'}[room.sport]],
+                  ['Teams Cap', `${maxTeams} max`],
                   ['Purse', `₹${room.purse_lakhs/100} Cr`],
                   ['Squad Cap', `${room.squad_limit} players`],
                   ['Overseas', `${room.max_overseas} max`],
@@ -290,8 +296,8 @@ export default function LobbyPage() {
                         <label className="text-xs uppercase tracking-widest text-muted">Purse per Team</label>
                         <span className="font-mono text-gold font-bold text-sm">₹{editData.purse_cr} Cr</span>
                       </div>
-                      <input type="range" min={50} max={200} step={5} value={editData.purse_cr} onChange={e=>setEditData({...editData, purse_cr: +e.target.value})} className="w-full accent-gold"/>
-                      <div className="flex justify-between text-xs text-muted mt-1"><span>₹50 Cr</span><span>₹200 Cr</span></div>
+                      <input type="range" min={50} max={150} step={5} value={editData.purse_cr} onChange={e=>setEditData({...editData, purse_cr: +e.target.value})} className="w-full accent-gold"/>
+                      <div className="flex justify-between text-xs text-muted mt-1"><span>₹50 Cr</span><span>₹150 Cr</span></div>
                     </div>
 
                     {/* Squad Cap Slider */}
@@ -300,8 +306,8 @@ export default function LobbyPage() {
                         <label className="text-xs uppercase tracking-widest text-muted">Squad Size</label>
                         <span className="font-mono text-gold font-bold text-sm">{editData.squad_limit} players</span>
                       </div>
-                      <input type="range" min={10} max={30} step={1} value={editData.squad_limit} onChange={e=>setEditData({...editData, squad_limit: +e.target.value})} className="w-full accent-gold"/>
-                      <div className="flex justify-between text-xs text-muted mt-1"><span>10</span><span>30</span></div>
+                      <input type="range" min={isLegends ? 12 : 10} max={isLegends ? 16 : 30} step={1} value={editData.squad_limit} onChange={e=>setEditData({...editData, squad_limit: +e.target.value})} className="w-full accent-gold"/>
+                      <div className="flex justify-between text-xs text-muted mt-1"><span>{isLegends ? 12 : 10}</span><span>{isLegends ? 16 : 30}</span></div>
                     </div>
 
                     {/* Overseas Cap Slider */}
@@ -310,8 +316,8 @@ export default function LobbyPage() {
                         <label className="text-xs uppercase tracking-widest text-muted">Overseas Cap</label>
                         <span className="font-mono text-gold font-bold text-sm">{editData.max_overseas} max</span>
                       </div>
-                      <input type="range" min={4} max={11} step={1} value={editData.max_overseas} onChange={e=>setEditData({...editData, max_overseas: +e.target.value})} className="w-full accent-gold"/>
-                      <div className="flex justify-between text-xs text-muted mt-1"><span>4</span><span>11</span></div>
+                      <input type="range" min={4} max={isLegends ? 6 : 11} step={1} value={editData.max_overseas} onChange={e=>setEditData({...editData, max_overseas: +e.target.value})} className="w-full accent-gold"/>
+                      <div className="flex justify-between text-xs text-muted mt-1"><span>4</span><span>{isLegends ? 6 : 11}</span></div>
                     </div>
 
                     {/* Player Order Toggle */}
@@ -348,7 +354,7 @@ export default function LobbyPage() {
                   <div className="pt-3">
                     <button 
                       onClick={startAuction} 
-                      disabled={teams.length < 1 || readyCount < teams.length}
+                      disabled={teams.length < requiredTeams || readyCount < teams.length}
                       className="w-full flex items-center justify-center py-3.5 rounded-lg text-sm font-bold tracking-[1px] uppercase transition-all hover:-translate-y-1 disabled:opacity-50 disabled:transform-none"
                       style={{ 
                         background: '#F2A623', 
@@ -361,8 +367,9 @@ export default function LobbyPage() {
                       🔨 Start Auction
                     </button>
                     <p className="text-xs text-center text-muted mt-3 font-medium">
-                      {teams.length < 1 ? 'Need at least 1 team to start' 
-                       : readyCount < teams.length ? `${readyCount}/${teams.length} ready · Waiting for all teams`
+                      {teams.length < requiredTeams
+                        ? 'Need at least 1 team to start'
+                        : readyCount < teams.length ? `${readyCount}/${teams.length} ready · Waiting for all teams`
                        : 'All teams are ready!'}
                     </p>
                   </div>

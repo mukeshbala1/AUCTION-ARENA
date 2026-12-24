@@ -15,7 +15,7 @@ const STEPS_DETAILED = [
     icon: '🏟️',
     title: 'Create a Room',
     desc: 'As the Host (Admin), click "Create Room" and configure your auction: choose the sport (IPL, Kabaddi, or Football), set the starting purse per team, maximum squad size, and player order.',
-    tips: ['You can choose from 350+ IPL players, 200+ PKL players, or 500+ football stars.', 'Purse is virtual — e.g. ₹120 Crore for IPL.', 'Player order determines which players go up for bidding first.'],
+    tips: ['Choose from 235 IPL players, 150 Greatest IPL Players (Legends), or upcoming World Football.', 'Purse is virtual — e.g. ₹120 Crore for IPL.', 'Player order determines which players go up for bidding first.'],
   },
   {
     num: '03',
@@ -172,7 +172,7 @@ export default function HowItWorksPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               { icon: '🏏', color: '#FF5A00', name: 'IPL Cricket', stats: '350+ Players · ₹120Cr Purse · 8 Overseas Cap', desc: 'The full Indian Premier League experience. Capped legends, uncapped gems, and overseas stars compete for spots on 8–10 franchise teams. Overseas cap strictly enforced.' },
-              { icon: '🤼', color: '#EF4444', name: 'Pro Kabaddi League', stats: '200+ Players · ₹4Cr Purse · 3 Roles', desc: 'Bid on PKL raiders, defenders, and all-rounders. Build a balanced roster across attack and defence. A fast-paced auction with compact squads.' },
+              { icon: '🏆', color: '#F5C451', name: 'Greatest IPL Players', stats: '150 Legends · ₹120Cr Purse · 8 Teams', desc: 'Bid on 150 all-time IPL icons (80 Indian & 70 overseas) in an exclusive 8-team Legends auction with 12–16 squad size and 4–6 overseas cap.' },
               { icon: '⚽', color: '#10B981', name: 'World Football', stats: '500+ Players · 200M Budget · 10 Positions', desc: 'Over 500 global superstars from the Premier League, La Liga, Serie A, ISL, and beyond. Build your dream starting XI with positional balance and budget discipline.' },
             ].map(({ icon, color, name, stats, desc }) => (
               <div key={name} className="p-7 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: `1px solid ${color}30` }}>
@@ -221,7 +221,7 @@ export default function HowItWorksPage() {
           <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs hover:text-white transition-colors no-underline">Contact</Link>
         </div>
-        <p className="text-muted text-xs mt-4">© 2026 Auction Arena. Not affiliated with IPL, BCCI, PKL, or any sports body.</p>
+        <p className="text-muted text-xs mt-4">© 2026 Auction Arena. Not affiliated with IPL, BCCI, or any sports body.</p>
       </footer>
     </div>
   )

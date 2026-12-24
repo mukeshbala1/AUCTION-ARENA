@@ -6,9 +6,9 @@ import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvide
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', tag:'IPL Cricket', name:'Indian Premier\nLeague', color:'#FF5A00', glow:'rgba(255,90,0,0.15)', border:'rgba(255,90,0,0.3)',
-    desc:'350+ elite players — capped legends, uncapped gems, overseas stars. ₹120 Crore purse per team.', stats:[['350+','Players'],['₹120Cr','Purse'],['8','Overseas Cap']] },
-  { id:'kabaddi', icon:'🤼', tag:'Pro Kabaddi', name:'Pro Kabaddi\nLeague', color:'#EF4444', glow:'rgba(239,68,68,0.15)', border:'rgba(239,68,68,0.3)',
-    desc:'200+ PKL stars — raiders, defenders & all-rounders. Build the most feared Kabaddi roster.', stats:[['200+','Players'],['₹4Cr','Purse'],['3','Roles']] },
+    desc:'235 active IPL players — capped legends, uncapped gems, overseas stars. ₹120 Crore purse per team.', stats:[['235','Players'],['₹120Cr','Purse'],['8','Overseas Cap']] },
+  { id:'ipl_legends', icon:'🏆', tag:'IPL LEGENDS', name:'Greatest IPL\nPlayers', color:'#F5C451', glow:'rgba(245,196,81,0.16)', border:'rgba(245,196,81,0.45)',
+    desc:'150 legendary IPL icons — 80 Indian & 70 overseas greats. 8-team battle with ₹120 Crore purse.', stats:[['150','Players'],['₹120Cr','Purse'],['8','Teams']] },
   { id:'football', icon:'⚽', tag:'World Football', name:'World\nFootball', color:'#10B981', glow:'rgba(16,185,129,0.15)', border:'rgba(16,185,129,0.3)',
     desc:'500+ global superstars from PL, La Liga, Serie A, ISL & beyond. Build your ultimate dream XI.', stats:[['500+','Players'],['200M.','Budget'],['10','Positions']] },
 ]
@@ -43,7 +43,7 @@ const LANDING_FAQ = [
   },
   {
     q: 'What other auction-related games can I play for free?',
-    a: 'In addition to our flagship IPL Cricket Auction game, you can play the Pro Kabaddi League (PKL) auction simulation and World Football transfer bidding arena featuring 500+ global stars. All sports modes are completely free.'
+    a: 'In addition to our flagship IPL Cricket Auction game, you can play the Greatest IPL Players (IPL Legends) 150-player 8-team mode, with World Football coming soon. All modes are completely free.'
   },
   {
     q: 'How does the live bidding timer and team purse work?',

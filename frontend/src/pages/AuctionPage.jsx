@@ -688,25 +688,29 @@ export default function AuctionPage() {
   }, [code, paused, phase, room, user])
 
   const loadRoom = async () => {
-    const { data } = await supabase.from('rooms')
-      .select(`
-        *,
-        room_teams(
-          *,
-          user:users(display_name,avatar_url),
-          squad_picks(
-            price_paid_lakhs,
-            player:players(name, role, is_overseas)
-          )
-        )
-      `)
+    const { data: roomRow } = await supabase
+      .from('rooms')
+      .select('*')
       .eq('code', code)
       .single()
 
-    if (!data) return
-    setRoom(data)
+    if (!roomRow) return
+    const playerTable = roomRow.sport === 'ipl_legends' ? 'ipl_legends_players' : 'players'
+    const { data: roomTeams } = await supabase
+      .from('room_teams')
+      .select(`
+        *,
+        user:users(display_name,avatar_url),
+        squad_picks(
+          price_paid_lakhs,
+          player:${playerTable}(name, role, is_overseas)
+        )
+      `)
+      .eq('room_id', roomRow.id)
 
-    const formattedTeams = (data.room_teams || []).map(t => ({
+    setRoom(roomRow)
+
+    const formattedTeams = (roomTeams || []).map(t => ({
       ...t,
       picks: t.squad_picks || []
     }))
@@ -854,14 +858,13 @@ export default function AuctionPage() {
   const purseInsuff = myTeam && myTeam.purse_remaining_lakhs<=(bid?.amount||0)
 
   const statsObj = tab==='last_ipl'?(player?.stats_last_ipl||{}):tab==='total_ipl'?(player?.stats_total_ipl||{}):(player?.stats_total_t20||{})
-  const statFields = room?.sport==='ipl'
+  const isCricket = room?.sport==='ipl' || room?.sport==='ipl_legends'
+  const statFields = isCricket
     ?[['matches','M'],['runs','Runs'],['wickets','Wkts'],['average','Avg'],['strike_rate','SR'],['economy','Eco'],['highest_score','HS'],['best_bowling','BB'],['fifties','50s'],['hundreds','100s']]
-    :room?.sport==='kabaddi'
-    ?[['matches','M'],['raid_points','Raid Pts'],['tackle_points','Tkl Pts'],['super_raids','S.Raids'],['super_tackles','S.Tackles'],['high_5s','High-5s']]
     :[['matches','M'],['goals','Goals'],['assists','Assists'],['clean_sheets','CS'],['pass_accuracy','Pass%'],['rating','Rating']]
-  const TABS = room?.sport==='ipl'?[['last_ipl','Last IPL'],['total_ipl','IPL Career'],['total_t20','T20 Total']]:room?.sport==='kabaddi'?[['total_ipl','PKL Career']]:[['total_ipl','Career']]
+  const TABS = isCricket?[['last_ipl','Last IPL'],['total_ipl','IPL Career'],['total_t20','T20 Total']]:[['total_ipl','Career']]
   const decidedCount = soldCount + unsoldCount
-  const sportIcon = room?.sport==='kabaddi'?'🤼':room?.sport==='football'?'⚽':'🏏'
+  const sportIcon = room?.sport==='ipl_legends'?'🏆':room?.sport==='football'?'⚽':'🏏'
 
   // ─── SUB-COMPONENTS ────────────────────────────────────────────────────
 
