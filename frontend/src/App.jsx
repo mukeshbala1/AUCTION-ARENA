@@ -22,6 +22,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
+const GalleryPage = lazy(() => import('./pages/GalleryPage'))
 const ChristmasPreviewPage = import.meta.env.DEV
   ? lazy(() => import('./pages/ChristmasPreviewPage'))
   : null
@@ -152,6 +153,7 @@ export default function App() {
         <Route path="/about"               element={<AboutPage />} />
         <Route path="/how-it-works"        element={<HowItWorksPage />} />
         <Route path="/contact"             element={<ContactPage />} />
+        <Route path="/gallery"             element={<GalleryPage />} />
         <Route path="/setup"               element={<Guard><SetupPage /></Guard>} />
         <Route path="/dashboard"           element={<Guard><DashboardPage /></Guard>} />
         <Route path="/create-room"         element={<Guard><CreateRoomPage /></Guard>} />

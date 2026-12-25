@@ -539,6 +539,7 @@ export default function LandingPage() {
         <div className="flex flex-wrap justify-center gap-6 sm:gap-8 order-2 sm:order-3 w-full sm:w-auto">
           <Link to="/about" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">About</Link>
           <Link to="/how-it-works" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">How It Works</Link>
+          <Link to="/gallery" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Gallery</Link>
           <Link to="/privacy-policy" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Privacy</Link>
           <Link to="/terms" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Contact</Link>

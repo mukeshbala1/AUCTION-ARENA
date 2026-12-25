@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://auctionarena.org/sitemap.xml
+Sitemap: https://auctionarena.org/image-sitemap.xml

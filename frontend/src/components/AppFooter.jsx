@@ -42,6 +42,7 @@ export default function AppFooter() {
       </div>
 
       <div className="flex flex-wrap justify-center gap-4 sm:gap-6 order-2 sm:order-3 w-full sm:w-auto">
+        <Link to="/gallery" className="text-muted text-xs hover:text-gold transition-colors no-underline">Gallery</Link>
         <Link to="/dashboard?modal=privacy" className="text-muted text-xs hover:text-gold transition-colors no-underline">Privacy</Link>
         <Link to="/dashboard?modal=terms" className="text-muted text-xs hover:text-gold transition-colors no-underline">Terms</Link>
         <Link to="/dashboard?modal=contact" className="text-muted text-xs hover:text-gold transition-colors no-underline">Contact</Link>

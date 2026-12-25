@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+  <url>
+    <loc>https://auctionarena.org/</loc>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-homepage.webp</image:loc>
+      <image:title>Auction Arena Homepage (Night Mode)</image:title>
+      <image:caption>Start or join a real-time multiplayer IPL auction in seconds directly from the Auction Arena homepage.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-homepage-day.webp</image:loc>
+      <image:title>Auction Arena Homepage (Day Mode)</image:title>
+      <image:caption>Bright daytime theme with clean contrast and instant access to multiplayer cricket auction rooms.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/og-image-v2.png</image:loc>
+      <image:title>Auction Arena — Free Cricket Auction Game</image:title>
+      <image:caption>Auction Arena live multiplayer IPL bidding simulator preview image.</image:caption>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://auctionarena.org/gallery</loc>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-10000-users.webp</image:loc>
+      <image:title>Auction Arena 10,000+ Users Milestone</image:title>
+      <image:caption>Over 10,000 cricket fans have joined Auction Arena to host and bid in live multiplayer IPL auctions.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-12000-auction-rooms.webp</image:loc>
+      <image:title>Auction Arena 12,000+ Auction Rooms Milestone</image:title>
+      <image:caption>More than 12,000 custom cricket auction rooms created with real-time bidding, purse tracking, and AI analysis.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-vaibhav-suryavanshi-bidding-war.webp</image:loc>
+      <image:title>Vaibhav Suryavanshi Breakout Bidding War</image:title>
+      <image:caption>Franchises go all-in for explosive young batting talent on Auction Arena.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-28cr-dealmaker-bidding-war.webp</image:loc>
+      <image:title>The Dealmaker ₹28 Cr Bidding War</image:title>
+      <image:caption>Watch purses fly when multiple franchise owners chase a marquee player past ₹28 Cr.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-all-rounder-asset-bidding-war.webp</image:loc>
+      <image:title>All-Rounder Asset Bidding Battle</image:title>
+      <image:caption>High-impact all-rounders always spark the fiercest bidding wars between rival teams.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-record-bid-28cr-celebration.webp</image:loc>
+      <image:title>₹28.00 Cr Record Bid Celebration</image:title>
+      <image:caption>Every auction night creates unforgettable blockbuster bids and record-breaking buys.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-jasprit-bumrah-bidding-war.webp</image:loc>
+      <image:title>Jasprit Bumrah Pace Attack Bidding War</image:title>
+      <image:caption>Elite wicket-taking pacers send franchise paddles flying in live bidding rooms.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-kl-rahul-bidding-war.webp</image:loc>
+      <image:title>KL Rahul Multi-Role Captaincy War</image:title>
+      <image:caption>Calm, class, and consistency — top-order wicketkeeper-captains command huge auction value.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-star-player-tug-of-war.webp</image:loc>
+      <image:title>Franchise Tug-of-War Bidding Battle</image:title>
+      <image:caption>Four franchises, one superstar — outbid rivals before the 15-second timer hits zero.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-homepage.webp</image:loc>
+      <image:title>Auction Arena Homepage (Night Mode)</image:title>
+      <image:caption>Start or join a real-time multiplayer IPL auction in seconds directly from the Auction Arena homepage.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-create-room.webp</image:loc>
+      <image:title>Create Custom Auction Room (Night Mode)</image:title>
+      <image:caption>Customize team count, purse per team, squad limits, overseas player cap, and player order for IPL or IPL Legends.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-join-room.webp</image:loc>
+      <image:title>Join Auction Room by Code (Night Mode)</image:title>
+      <image:caption>Invite friends using a unique 6-character room code to join your private cricket auction lobby.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-team-selection.webp</image:loc>
+      <image:title>Team Selection &amp; Lobby (Night Mode)</image:title>
+      <image:caption>Managers pick franchises, confirm ready status, and wait for the host to kick off live bidding.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-live-auction.webp</image:loc>
+      <image:title>Live Real-Time Cricket Auction (Night Mode)</image:title>
+      <image:caption>Real-time Socket.IO bidding with atomic increment validation, 15-second reset timer, and instant SOLD/UNSOLD calls.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-re-auction.webp</image:loc>
+      <image:title>Unsold Players Re-Auction Round (Night Mode)</image:title>
+      <image:caption>Bring back selected unsold players for a dramatic second-chance re-auction round with overseas indicators.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-player-statistics.webp</image:loc>
+      <image:title>IPL &amp; T20 Player Statistics (Night Mode)</image:title>
+      <image:caption>Inspect runs, wickets, strike rate, average, economy, and career milestones directly inside the live auction room.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-results.webp</image:loc>
+      <image:title>AI Squad Analysis &amp; Results (Night Mode)</image:title>
+      <image:caption>Deterministic Best Playing XI optimization, 24 special awards, Cricsheet-verified stats, and AI commentary.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-mobile-interface.webp</image:loc>
+      <image:title>Mobile Live Auction Interface (Night Mode)</image:title>
+      <image:caption>Bid smoothly from any smartphone with a responsive layout optimized for fast one-tap bidding.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-homepage-day.webp</image:loc>
+      <image:title>Auction Arena Homepage (Day Mode)</image:title>
+      <image:caption>Bright daytime theme with clean contrast and instant access to multiplayer cricket auction rooms.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-create-room-day.webp</image:loc>
+      <image:title>Create Custom Auction Room (Day Mode)</image:title>
+      <image:caption>Configure custom room settings for Normal IPL or Greatest IPL Players in crisp daytime styling.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-join-room-day.webp</image:loc>
+      <image:title>Join Auction Room by Code (Day Mode)</image:title>
+      <image:caption>Quick room-code entry with high-contrast readable fields in day mode.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-team-selection-day.webp</image:loc>
+      <image:title>Team Selection &amp; Lobby (Day Mode)</image:title>
+      <image:caption>View joined franchises, admin controls, and ready status in bright snowy daytime styling.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-live-auction-day.webp</image:loc>
+      <image:title>Live Real-Time Cricket Auction (Day Mode)</image:title>
+      <image:caption>Bright daytime live auction room featuring readable player cards, timer ring, and instant bidding.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-re-auction-day.webp</image:loc>
+      <image:title>Unsold Players Re-Auction Round (Day Mode)</image:title>
+      <image:caption>Second-chance re-auction round in day mode with overseas player indicators and live bid history.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-player-statistics-day.webp</image:loc>
+      <image:title>IPL &amp; T20 Player Statistics (Day Mode)</image:title>
+      <image:caption>Clear daytime typography for Last IPL, IPL Career, and T20 Career statistics inside the bidding room.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-results-day.webp</image:loc>
+      <image:title>AI Squad Analysis &amp; Results (Day Mode)</image:title>
+      <image:caption>Deterministic rankings, Best Playing XI selection, and 24 special awards rendered cleanly in day mode.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://auctionarena.org/seo-images/auction-arena-mobile-interface-day.webp</image:loc>
+      <image:title>Mobile Live Auction Interface (Day Mode)</image:title>
+      <image:caption>Clean, bright mobile bidding screen tailored for quick one-handed bids on smartphones.</image:caption>
+    </image:image>
+  </url>
+
+</urlset>

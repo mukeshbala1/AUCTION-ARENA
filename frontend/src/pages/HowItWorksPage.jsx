@@ -217,6 +217,7 @@ export default function HowItWorksPage() {
         <div className="flex flex-wrap justify-center gap-6 mt-4">
           <Link to="/" className="text-muted text-xs hover:text-white transition-colors no-underline">Home</Link>
           <Link to="/about" className="text-muted text-xs hover:text-white transition-colors no-underline">About</Link>
+          <Link to="/gallery" className="text-muted text-xs hover:text-white transition-colors no-underline">Gallery</Link>
           <Link to="/privacy-policy" className="text-muted text-xs hover:text-white transition-colors no-underline">Privacy Policy</Link>
           <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs hover:text-white transition-colors no-underline">Contact</Link>
