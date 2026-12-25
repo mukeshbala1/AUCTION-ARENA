@@ -194,7 +194,7 @@ writePage('/contact', {
       '@type': 'Organization',
       name: 'Auction Arena',
       email: 'support.auctionarena@gmail.com',
-      telephone: '+91-9142473745',
+      telephone: '+91-9661055227',
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Baharagora',
@@ -209,7 +209,7 @@ writePage('/contact', {
     <h2>Support Details</h2>
     <ul>
       <li><strong>Email:</strong> <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a></li>
-      <li><strong>Phone:</strong> <a href="tel:+919142473745" style="color:#F2A623;">+91 9142473745</a> · +91 9835656896</li>
+      <li><strong>Phone:</strong> <a href="tel:+919661055227" style="color:#F2A623;">+91 9661055227</a> · +91 9835656896</li>
       <li><strong>Location:</strong> Baharagora, Jharkhand, India</li>
     </ul>
     <p>Use the interactive contact form on this page once loaded, or email us directly for account, gameplay, or privacy requests.</p>
@@ -247,7 +247,7 @@ writePage('/privacy-policy', {
     <p>Google AdSense scripts are restricted to eligible public editorial pages (Home, Guides, Rules, Help, Changelog, About, How It Works, Gallery) and never load on login, setup, lobby, live auction, re-auction, demo, export, analysis, legal, or contact pages. You can withdraw or update consent anytime using the Cookie Settings control in our footer.</p>
     <h2>5. Data Retention, Children &amp; Security</h2>
     <p>Auction Arena is intended for users aged 13 and above. We use HTTPS, OAuth 2.0, and database row-level security. Deletion requests are processed within 30 days via <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a>.</p>
-    <p>Location: Baharagora, Jharkhand, India · Phone: +91 9142473745</p>
+    <p>Location: Baharagora, Jharkhand, India · Phone: +91 9661055227</p>
   </main>`,
 })
 

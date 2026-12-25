@@ -632,7 +632,7 @@ export default function DashboardPage() {
                       <div className="text-xs uppercase tracking-widest text-gold mb-1 font-bold flex items-center gap-2">
                         <span className="text-base">📞</span> CALL US
                       </div>
-                      <p className="text-sm text-white/80">+91 9142473745, +91 9835656896</p>
+                      <p className="text-sm text-white/80">+91 9661055227, +91 9835656896</p>
                     </div>
                     
                     <div>

@@ -651,7 +651,7 @@ export default function LandingPage() {
                     
                     <div>
                       <div className="text-xs font-semibold text-muted mb-1 flex items-center gap-2">📞 CALL US</div>
-                      <p className="text-sm text-white">+91 9142473745, +91 9835656896</p>
+                      <p className="text-sm text-white">+91 9661055227, +91 9835656896</p>
                     </div>
                     
                     <div>

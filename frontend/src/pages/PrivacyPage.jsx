@@ -154,7 +154,7 @@ export default function PrivacyPage() {
               <p><strong className="text-white">Auction Arena</strong></p>
               <p className="mt-1">📍 Baharagora, Jharkhand, India</p>
               <p className="mt-1">✉️ <a href="mailto:support.auctionarena@gmail.com" className="text-[#FF5A00] hover:text-white transition-colors">support.auctionarena@gmail.com</a></p>
-              <p className="mt-1">📞 +91 9142473745</p>
+              <p className="mt-1">📞 +91 9661055227</p>
             </div>
           </Section>
 
