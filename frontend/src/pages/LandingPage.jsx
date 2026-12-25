@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', tag:'IPL Cricket', name:'Indian Premier\nLeague', color:'#FF5A00', glow:'rgba(255,90,0,0.15)', border:'rgba(255,90,0,0.3)',
@@ -10,7 +11,7 @@ const SPORTS = [
   { id:'ipl_legends', icon:'🏆', tag:'IPL LEGENDS', name:'Greatest IPL\nPlayers', color:'#F5C451', glow:'rgba(245,196,81,0.16)', border:'rgba(245,196,81,0.45)',
     desc:'150 legendary IPL icons — 80 Indian & 70 overseas greats. 8-team battle with ₹120 Crore purse.', stats:[['150','Players'],['₹120Cr','Purse'],['8','Teams']] },
   { id:'football', icon:'⚽', tag:'World Football', name:'World\nFootball', color:'#10B981', glow:'rgba(16,185,129,0.15)', border:'rgba(16,185,129,0.3)',
-    desc:'500+ global superstars from PL, La Liga, Serie A, ISL & beyond. Build your ultimate dream XI.', stats:[['500+','Players'],['200M.','Budget'],['10','Positions']] },
+    desc:'Planned future football transfer auction mode (coming soon).', stats:[['TBD','Players'],['Coming','Soon'],['10','Positions']] },
 ]
 
 const FEATS = [
@@ -35,7 +36,7 @@ const STEPS = [
 const LANDING_FAQ = [
   {
     q: 'Is Auction Arena a 100% free cricket auction game?',
-    a: 'Yes, Auction Arena is completely free to play online. You can create unlimited auction rooms, invite up to 10 friends, bid on 350+ cricket players, and use all premium features like live AI commentary and Excel squad export at zero cost.'
+    a: 'Yes, Auction Arena is free to play online. Create private rooms for Normal IPL (235 active players) or Greatest IPL Players (150 legends), review deterministic squad analysis, and export squads to Excel at zero cost. All currency is virtual with no real-money wagering.'
   },
   {
     q: 'How do I play the cricket auction game online with friends?',
@@ -282,7 +283,7 @@ export default function LandingPage() {
         </h1>
         
         <p className="text-muted text-sm sm:text-lg max-w-2xl mt-6 leading-relaxed anim-3 px-4 font-medium">
-          Play the #1 free cricket auction game online with friends! Host live IPL-style bidding wars, manage a ₹120 Crore team purse, bid on 350+ players with live AI commentary and Excel squad exports — 100% free in your browser.
+          Host live multiplayer IPL-style bidding wars with friends! Bid across 235 active IPL players or 150 Greatest IPL Players with a ₹120 Crore virtual purse, 15s timer, deterministic squad analysis &amp; Excel export. 100% free — no real money involved.
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 mt-10 w-full sm:w-auto justify-center anim-4 px-4">
@@ -311,7 +312,7 @@ export default function LandingPage() {
             </div>
           )}
           <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-center opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-             <span className="font-bebas text-2xl tracking-widest text-white">350+ PLAYERS</span>
+             <span className="font-bebas text-2xl tracking-widest text-white">235 IPL · 150 LEGENDS</span>
              <span className="font-bebas text-2xl tracking-widest text-white">10 TEAMS</span>
              <span className="font-bebas text-2xl tracking-widest text-white">15s TIMER</span>
              <span className="font-bebas text-2xl tracking-widest text-white">GEMINI AI</span>
@@ -405,7 +406,7 @@ export default function LandingPage() {
           <div className="p-6 rounded-2xl" style={{background:'rgba(255,255,255,0.02)',border:'1px solid rgba(255,255,255,0.06)'}}>
             <div className="text-2xl mb-3">🏏</div>
             <h3 className="text-white font-semibold text-base mb-2">Authentic IPL Rules</h3>
-            <p className="text-muted text-xs leading-relaxed font-medium">₹120 Crore virtual budget, 350+ capped and uncapped cricketers, and automatic 8-overseas cap enforcement.</p>
+            <p className="text-muted text-xs leading-relaxed font-medium">₹120 Crore virtual budget, 235 active IPL players + 150 Greatest IPL Players (separate isolated mode), and enforced overseas caps.</p>
           </div>
           <div className="p-6 rounded-2xl" style={{background:'rgba(255,255,255,0.02)',border:'1px solid rgba(255,255,255,0.06)'}}>
             <div className="text-2xl mb-3">⚡</div>
@@ -537,12 +538,24 @@ export default function LandingPage() {
         </div>
         
         <div className="flex flex-wrap justify-center gap-6 sm:gap-8 order-2 sm:order-3 w-full sm:w-auto">
+          <Link to="/demo" className="text-muted text-xs font-medium hover:text-gold transition-colors no-underline">Demo</Link>
+          <Link to="/guides" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Guides</Link>
+          <Link to="/rules" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Rules</Link>
+          <Link to="/help" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Help</Link>
+          <Link to="/changelog" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Changelog</Link>
           <Link to="/about" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">About</Link>
           <Link to="/how-it-works" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">How It Works</Link>
           <Link to="/gallery" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Gallery</Link>
           <Link to="/privacy-policy" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Privacy</Link>
           <Link to="/terms" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Contact</Link>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="text-muted text-xs font-medium hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+          >
+            Cookie Settings
+          </button>
           <Link to="/admin" className="text-muted text-xs font-medium hover:text-white transition-colors no-underline">Admin</Link>
         </div>
       </footer>
@@ -562,7 +575,7 @@ export default function LandingPage() {
               <div>
                 <h3 className="font-sans font-semibold text-2xl sm:text-3xl text-white mb-6">Privacy Policy</h3>
                 <div className="text-muted text-sm space-y-5 h-72 overflow-y-auto pr-4 custom-scrollbar font-medium leading-relaxed">
-                  <p><strong>Effective Date:</strong> April 2026</p>
+                  <p><strong>Effective Date:</strong> December 2026</p>
                   <p>Welcome to Auction Arena! This Privacy Policy explains how we collect, use, and protect your information when you use our platform. Your privacy is our priority, and we are committed to keeping your data safe.</p>
 
                   <p className="text-white font-semibold">1. Information We Collect</p>
@@ -596,7 +609,7 @@ export default function LandingPage() {
               <div>
                 <h3 className="font-sans font-semibold text-2xl sm:text-3xl text-white mb-6">Terms & Conditions</h3>
                 <div className="text-muted text-sm space-y-5 h-72 overflow-y-auto pr-4 custom-scrollbar font-medium leading-relaxed">
-                  <p><strong>Effective Date:</strong> April 2026</p>
+                  <p><strong>Effective Date:</strong> December 2026</p>
                   <p>Welcome to Auction Arena. By accessing or using our platform, you agree to be bound by these Terms & Conditions. Please read them carefully.</p>
 
                   <p className="text-white font-semibold mt-4">1. Eligibility & Acceptance</p>

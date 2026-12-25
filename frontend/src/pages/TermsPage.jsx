@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 
-const LAST_UPDATED = 'October 2026'
+const LAST_UPDATED = 'December 2026'
 
 export default function TermsPage() {
   useEffect(() => {
@@ -80,7 +81,7 @@ export default function TermsPage() {
 
           <Section title="5. Content &amp; Intellectual Property">
             <p>
-              The names, player data, league names (IPL, IPL Legends, etc.), and sport references used on this platform are included for simulation purposes only. Auction Arena is <strong className="text-white">not affiliated with, endorsed by, or in partnership with</strong> the Indian Premier League (IPL), BCCI, or any other sports organisation or governing body.
+              The names, player data, league names (IPL, IPL Legends, etc.), and sport references used on this platform are included strictly for non-commercial fan simulation and informational analysis purposes. Supplemental historical IPL statistics are sourced from open <a href="https://cricsheet.org" target="_blank" rel="noopener noreferrer" className="text-[#FF5A00] hover:text-white transition-colors">Cricsheet</a> match data (ODC-By / CC-BY-4.0). Auction Arena is <strong className="text-white">not affiliated with, endorsed by, or in partnership with</strong> the Indian Premier League (IPL), BCCI, or any cricket franchise or governing body.
             </p>
             <p className="mt-3">
               All platform code, design, and original assets are the intellectual property of Auction Arena. You may not copy, reproduce, or distribute them without written consent.
@@ -152,6 +153,13 @@ export default function TermsPage() {
             <Link to="/privacy-policy" className="text-muted text-xs hover:text-white transition-colors no-underline">Privacy Policy</Link>
             <Link to="/about" className="text-muted text-xs hover:text-white transition-colors no-underline">About</Link>
             <Link to="/" className="text-muted text-xs hover:text-white transition-colors no-underline">Home</Link>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="text-muted text-xs hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Cookie Settings
+            </button>
           </div>
         </div>
 

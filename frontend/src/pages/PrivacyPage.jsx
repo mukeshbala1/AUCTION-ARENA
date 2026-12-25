@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 
-const LAST_UPDATED = 'October 2026'
+const LAST_UPDATED = 'December 2026'
 
 export default function PrivacyPage() {
   useEffect(() => {
@@ -103,6 +104,19 @@ export default function PrivacyPage() {
               </a>.
             </p>
             <p className="mt-3">
+              Google AdSense scripts are <strong className="text-white">strictly restricted to eligible public editorial pages</strong> (such as Home, Guides, Rules, Help, Changelog, About, How It Works, and Gallery) and only load after you accept advertising cookies. Ads are <strong className="text-white">never displayed</strong> on login, setup, lobby, live auction bidding, re-auction, demo, squad export, or analysis screens.
+            </p>
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer"
+                style={{ background: 'linear-gradient(135deg, #F2A623, #FF8C1A)' }}
+              >
+                Manage / Withdraw Cookie Consent
+              </button>
+            </div>
+            <p className="mt-3">
               We may also use first-party cookies to remember your session and preferences. You can control cookies through your browser settings, however disabling cookies may affect some features of the site.
             </p>
           </Section>
@@ -150,6 +164,13 @@ export default function PrivacyPage() {
             <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms of Service</Link>
             <Link to="/about" className="text-muted text-xs hover:text-white transition-colors no-underline">About</Link>
             <Link to="/" className="text-muted text-xs hover:text-white transition-colors no-underline">Home</Link>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="text-muted text-xs hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Cookie Settings
+            </button>
           </div>
         </div>
 

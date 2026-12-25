@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 import { GALLERY_URL, SEO_GALLERY_IMAGES, SITE_ORIGIN } from '../data/seoGalleryImages'
 
 const PAGE_TITLE = 'Gallery — Auction Arena Live Screenshots & Milestones'
@@ -210,6 +211,13 @@ export default function GalleryPage() {
           <Link to="/contact" className="hover:text-white no-underline text-muted">Contact</Link>
           <Link to="/privacy-policy" className="hover:text-white no-underline text-muted">Privacy</Link>
           <Link to="/terms" className="hover:text-white no-underline text-muted">Terms</Link>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="hover:text-white bg-transparent border-0 p-0 cursor-pointer text-xs text-muted"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-[11px] text-muted">© 2026 Auction Arena · All rights reserved</p>
       </footer>

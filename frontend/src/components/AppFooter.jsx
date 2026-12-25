@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { openCookieSettings } from './CookieConsentBanner'
 
 export default function AppFooter() {
   return (
@@ -42,10 +43,20 @@ export default function AppFooter() {
       </div>
 
       <div className="flex flex-wrap justify-center gap-4 sm:gap-6 order-2 sm:order-3 w-full sm:w-auto">
+        <Link to="/guides" className="text-muted text-xs hover:text-gold transition-colors no-underline">Guides</Link>
+        <Link to="/rules" className="text-muted text-xs hover:text-gold transition-colors no-underline">Rules</Link>
+        <Link to="/help" className="text-muted text-xs hover:text-gold transition-colors no-underline">Help</Link>
         <Link to="/gallery" className="text-muted text-xs hover:text-gold transition-colors no-underline">Gallery</Link>
         <Link to="/dashboard?modal=privacy" className="text-muted text-xs hover:text-gold transition-colors no-underline">Privacy</Link>
         <Link to="/dashboard?modal=terms" className="text-muted text-xs hover:text-gold transition-colors no-underline">Terms</Link>
         <Link to="/dashboard?modal=contact" className="text-muted text-xs hover:text-gold transition-colors no-underline">Contact</Link>
+        <button
+          type="button"
+          onClick={openCookieSettings}
+          className="text-muted text-xs hover:text-gold transition-colors bg-transparent border-0 p-0 cursor-pointer"
+        >
+          Cookie Settings
+        </button>
         <Link to="/admin" className="text-muted text-xs hover:text-gold transition-colors no-underline">Admin</Link>
       </div>
     </footer>

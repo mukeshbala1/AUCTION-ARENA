@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useStore } from './store'
+import AdSenseRouteGuard from './components/AdSenseRouteGuard'
+import CookieConsentBanner from './components/CookieConsentBanner'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -23,6 +25,11 @@ const AboutPage = lazy(() => import('./pages/AboutPage'))
 const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 const GalleryPage = lazy(() => import('./pages/GalleryPage'))
+const GuidesPage = lazy(() => import('./pages/GuidesPage'))
+const RulesPage = lazy(() => import('./pages/RulesPage'))
+const HelpCenterPage = lazy(() => import('./pages/HelpCenterPage'))
+const ChangelogPage = lazy(() => import('./pages/ChangelogPage'))
+const GuestDemoPage = lazy(() => import('./pages/GuestDemoPage'))
 const ChristmasPreviewPage = import.meta.env.DEV
   ? lazy(() => import('./pages/ChristmasPreviewPage'))
   : null
@@ -99,6 +106,7 @@ function Guard({ children }) {
 export default function App() {
   const setActiveUsers = useStore(s => s.setActiveUsers)
   const { pathname } = useLocation()
+  const [consentState, setConsentState] = useState(null)
 
   useEffect(() => {
     if (pathname === '/') return
@@ -144,6 +152,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<PageLoader />}>
+      <AdSenseRouteGuard consentState={consentState} />
       <Routes>
         <Route path="/"                    element={<LandingPage />} />
         <Route path="/login"               element={<LoginPage />} />
@@ -154,6 +163,12 @@ export default function App() {
         <Route path="/how-it-works"        element={<HowItWorksPage />} />
         <Route path="/contact"             element={<ContactPage />} />
         <Route path="/gallery"             element={<GalleryPage />} />
+        <Route path="/guides"              element={<GuidesPage />} />
+        <Route path="/guides/:slug"        element={<GuidesPage />} />
+        <Route path="/rules"               element={<RulesPage />} />
+        <Route path="/help"                element={<HelpCenterPage />} />
+        <Route path="/changelog"           element={<ChangelogPage />} />
+        <Route path="/demo"                element={<GuestDemoPage />} />
         <Route path="/setup"               element={<Guard><SetupPage /></Guard>} />
         <Route path="/dashboard"           element={<Guard><DashboardPage /></Guard>} />
         <Route path="/create-room"         element={<Guard><CreateRoomPage /></Guard>} />
@@ -170,6 +185,7 @@ export default function App() {
           <Route path="/christmas-preview" element={<ChristmasPreviewPage />} />
         )}
       </Routes>
+      <CookieConsentBanner onChange={setConsentState} />
     </Suspense>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 
 const TEAM = [
   {
@@ -29,10 +30,9 @@ const TECH = [
 ]
 
 const MILESTONES = [
-  { year: 'Apr 2026', event: 'Auction Arena launched with IPL Cricket support and real-time bidding.' },
-  { year: 'May 2026', event: 'Pro Kabaddi League auction mode added. Voice announcer introduced.' },
-  { year: 'Jun 2026', event: 'Gemini AI analysis, Excel export, and login reminder system released.' },
-  { year: 'Oct 2026', event: 'World Football auction mode and enhanced mobile experience shipped.' },
+  { year: 'Apr 2026', event: 'Auction Arena launched with live multiplayer IPL Cricket auctions and a 15-second server countdown timer.' },
+  { year: 'Jun 2026', event: 'Gemini AI squad commentary, browser-side Excel (.xlsx) export, and voice announcements released.' },
+  { year: 'Dec 2026', event: 'Replaced legacy Kabaddi placeholder with Greatest IPL Players (150 Legends), deterministic Analysis Engine v2.0.0 with open Cricsheet stats, and public Guides, Rules & Guest Demo.' },
 ]
 
 export default function AboutPage() {
@@ -94,7 +94,7 @@ export default function AboutPage() {
           <h2 className="font-sans font-semibold text-3xl sm:text-4xl text-white mb-6" style={{ letterSpacing: '-0.02em' }}>What is Auction Arena?</h2>
           <div className="text-muted text-sm leading-[1.9] space-y-4 font-medium">
             <p>
-              <strong className="text-white">Auction Arena</strong> is a free, real-time multiplayer auction simulator that lets groups of 2–10 players experience the excitement of a live sports auction — including the Indian Premier League (IPL), Greatest IPL Players (IPL Legends), and international football.
+              <strong className="text-white">Auction Arena</strong> is an independent, fan-made, free multiplayer auction simulator featuring two live cricket modes: <strong className="text-white">Normal IPL (235 active players)</strong> and <strong className="text-white">Greatest IPL Players (150 legends)</strong>. World Football is planned as coming soon. Supplemental IPL career statistics are computed from open <a href="https://cricsheet.org" target="_blank" rel="noopener noreferrer" className="text-[#FF5A00] hover:underline">Cricsheet</a> match data (ODC-By / CC-BY-4.0). Not affiliated with IPL, BCCI, or any franchise.
             </p>
             <p>
               The platform is powered by a <strong className="text-white">server-side 15-second countdown timer</strong> — the same clock for every participant, with zero lag or desync. The moment a player goes unsold or a bid is placed, <strong className="text-white">every connected user sees it instantly</strong> through our Socket.io real-time infrastructure.
@@ -174,9 +174,9 @@ export default function AboutPage() {
         <section className="max-w-4xl mx-auto px-6 md:px-8 pb-28 text-center">
           <div className="p-12 rounded-3xl" style={{ background: 'linear-gradient(180deg, rgba(255,90,0,0.1) 0%, rgba(0,0,0,0) 100%)', border: '1px solid rgba(255,90,0,0.2)' }}>
             <h2 className="font-sans font-semibold text-3xl sm:text-4xl text-white mb-4" style={{ letterSpacing: '-0.02em' }}>Ready to start your auction?</h2>
-            <p className="text-muted text-sm mb-8 font-medium">Create a free room in seconds. No download, no signup required for guests.</p>
+            <p className="text-muted text-sm mb-8 font-medium">Create a free room in seconds with Google sign-in, or try the isolated Guest Demo with no signup required.</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/login" className="btn-theme no-underline" style={{ padding: '0.9rem 2.2rem' }}>Get Started Free</Link>
+              <Link to="/demo" className="btn-theme no-underline" style={{ padding: '0.9rem 2.2rem' }}>Try Guest Demo</Link>
               <Link to="/how-it-works" className="btn-outline no-underline" style={{ padding: '0.9rem 2.2rem' }}>How It Works</Link>
             </div>
           </div>
@@ -194,6 +194,13 @@ export default function AboutPage() {
           <Link to="/privacy-policy" className="text-muted text-xs hover:text-white transition-colors no-underline">Privacy Policy</Link>
           <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms</Link>
           <Link to="/contact" className="text-muted text-xs hover:text-white transition-colors no-underline">Contact</Link>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="text-muted text-xs hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-muted text-xs mt-4">© 2026 Auction Arena. Not affiliated with IPL, BCCI, or any sports body.</p>
       </footer>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { openCookieSettings } from '../components/CookieConsentBanner'
 
 const WEB3FORMS_ACCESS_KEY = '5a7d81b6-3b40-470d-bf3c-8b4e3be462f3'
 
@@ -172,6 +173,13 @@ export default function ContactPage() {
           <Link to="/gallery" className="text-muted text-xs hover:text-white transition-colors no-underline">Gallery</Link>
           <Link to="/privacy-policy" className="text-muted text-xs hover:text-white transition-colors no-underline">Privacy Policy</Link>
           <Link to="/terms" className="text-muted text-xs hover:text-white transition-colors no-underline">Terms</Link>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="text-muted text-xs hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-muted text-xs mt-4">© 2026 Auction Arena. All rights reserved.</p>
       </footer>

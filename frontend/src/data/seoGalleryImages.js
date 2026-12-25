@@ -1,4 +1,4 @@
-export const SITE_ORIGIN = 'https://auctionarena.org'
+export const SITE_ORIGIN = 'https://www.auctionarena.org'
 export const GALLERY_URL = `${SITE_ORIGIN}/gallery`
 
 export const SEO_GALLERY_IMAGES = [
