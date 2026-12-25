@@ -1,14 +1,17 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { openCookieSettings } from '../components/CookieConsentBanner'
+import { usePageSeo } from '../components/PublicShell'
 
 const LAST_UPDATED = 'December 2026'
 
 export default function TermsPage() {
-  useEffect(() => {
-    document.title = 'Terms of Service | Auction Arena'
-  }, [])
+  usePageSeo({
+    title: 'Terms of Service | Auction Arena',
+    description:
+      'Terms of Service for Auction Arena covering 13+ eligibility, virtual-only simulation rules, fair play, Cricsheet data attribution, non-affiliation with IPL/BCCI, and advertising.',
+    canonical: 'https://www.auctionarena.org/terms',
+  })
 
   return (
     <div className="min-h-screen bg-bg text-text" style={{ fontFamily: "'DM Sans', sans-serif" }}>

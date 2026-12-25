@@ -1,14 +1,17 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { openCookieSettings } from '../components/CookieConsentBanner'
+import { usePageSeo } from '../components/PublicShell'
 
 const LAST_UPDATED = 'December 2026'
 
 export default function PrivacyPage() {
-  useEffect(() => {
-    document.title = 'Privacy Policy | Auction Arena'
-  }, [])
+  usePageSeo({
+    title: 'Privacy Policy | Auction Arena',
+    description:
+      'Read how Auction Arena collects, uses, and protects Google OAuth profile data, gameplay history, cookies, and Google AdSense advertising preferences.',
+    canonical: 'https://www.auctionarena.org/privacy-policy',
+  })
 
   return (
     <div className="min-h-screen bg-bg text-text" style={{ fontFamily: "'DM Sans', sans-serif" }}>

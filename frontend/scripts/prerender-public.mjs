@@ -180,4 +180,103 @@ writePage('/how-it-works', {
   </main>`,
 })
 
-console.log(`[prerender-public] Generated ${GUIDES.length + 7} static public HTML pages.`)
+// 4. /contact, /privacy-policy, /terms (strictly excluded from ads via AdSenseRouteGuard)
+writePage('/contact', {
+  title: 'Contact Us — Support & Feedback | Auction Arena',
+  description:
+    'Reach the Auction Arena team for support, bug reports, feedback, or privacy inquiries via email, phone, or our contact form. Typical response time: 24–48 hours.',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    name: 'Contact Auction Arena',
+    url: `${ORIGIN}/contact`,
+    mainEntity: {
+      '@type': 'Organization',
+      name: 'Auction Arena',
+      email: 'support.auctionarena@gmail.com',
+      telephone: '+91-9142473745',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Baharagora',
+        addressRegion: 'Jharkhand',
+        addressCountry: 'IN',
+      },
+    },
+  },
+  bodyHtml: `${renderNav()}<main style="max-width:820px;margin:0 auto;padding:40px 20px;color:#e2e8f0;font-family:sans-serif;line-height:1.75;">
+    <h1>Contact Auction Arena</h1>
+    <p>Have a question, found a bug, or want to share feedback? We read every message and typically reply within 24–48 hours on business days.</p>
+    <h2>Support Details</h2>
+    <ul>
+      <li><strong>Email:</strong> <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a></li>
+      <li><strong>Phone:</strong> <a href="tel:+919142473745" style="color:#F2A623;">+91 9142473745</a> · +91 9835656896</li>
+      <li><strong>Location:</strong> Baharagora, Jharkhand, India</li>
+    </ul>
+    <p>Use the interactive contact form on this page once loaded, or email us directly for account, gameplay, or privacy requests.</p>
+    <p><a href="/help" style="color:#F2A623;">Help Center</a> · <a href="/privacy-policy" style="color:#F2A623;">Privacy Policy</a> · <a href="/terms" style="color:#F2A623;">Terms of Service</a></p>
+  </main>`,
+})
+
+writePage('/privacy-policy', {
+  title: 'Privacy Policy | Auction Arena',
+  description:
+    'Read how Auction Arena collects, uses, and protects Google OAuth profile data, gameplay history, cookies, and Google AdSense advertising preferences.',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Privacy Policy — Auction Arena',
+    url: `${ORIGIN}/privacy-policy`,
+    dateModified: '2026-12-25',
+  },
+  bodyHtml: `${renderNav()}<main style="max-width:820px;margin:0 auto;padding:40px 20px;color:#e2e8f0;font-family:sans-serif;line-height:1.75;">
+    <h1>Privacy Policy</h1>
+    <p><strong>Last updated:</strong> December 2026</p>
+    <p>Auction Arena (www.auctionarena.org) respects your privacy. This policy explains what information we collect, how we use it, and how you can manage or withdraw cookie consent.</p>
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information:</strong> Display name, username, and email address via Google OAuth sign-in.</li>
+      <li><strong>Gameplay Data:</strong> Auction room history, bids placed, team selections, and squad compositions.</li>
+      <li><strong>Technical Data:</strong> Browser, device, OS, IP address, and referring URLs used for platform stability.</li>
+      <li><strong>Cookies &amp; Storage:</strong> Essential storage for login/preferences, plus optional advertising cookies only with your consent.</li>
+    </ul>
+    <h2>2. Virtual Currency &amp; No Real Money</h2>
+    <p>All purses, bids, and player prices are virtual simulation points with zero real-world monetary value. Voluntary donations are processed exclusively via Razorpay; Auction Arena never stores card or bank details.</p>
+    <h2>3. Third-Party Services</h2>
+    <p>We do not sell personal information. Limited data is handled by Supabase (database/auth), Google Gemini API (non-personal post-auction squad commentary), Resend (opt-in transactional emails), and Google AdSense (only on eligible public editorial pages after consent).</p>
+    <h2>4. Cookies, Google AdSense &amp; Consent Withdrawal</h2>
+    <p>Google AdSense scripts are restricted to eligible public editorial pages (Home, Guides, Rules, Help, Changelog, About, How It Works, Gallery) and never load on login, setup, lobby, live auction, re-auction, demo, export, analysis, legal, or contact pages. You can withdraw or update consent anytime using the Cookie Settings control in our footer.</p>
+    <h2>5. Data Retention, Children &amp; Security</h2>
+    <p>Auction Arena is intended for users aged 13 and above. We use HTTPS, OAuth 2.0, and database row-level security. Deletion requests are processed within 30 days via <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a>.</p>
+    <p>Location: Baharagora, Jharkhand, India · Phone: +91 9142473745</p>
+  </main>`,
+})
+
+writePage('/terms', {
+  title: 'Terms of Service | Auction Arena',
+  description:
+    'Terms of Service for Auction Arena covering 13+ eligibility, virtual-only simulation rules, fair play, Cricsheet data attribution, non-affiliation with IPL/BCCI, and advertising.',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Terms of Service — Auction Arena',
+    url: `${ORIGIN}/terms`,
+    dateModified: '2026-12-25',
+  },
+  bodyHtml: `${renderNav()}<main style="max-width:820px;margin:0 auto;padding:40px 20px;color:#e2e8f0;font-family:sans-serif;line-height:1.75;">
+    <h1>Terms of Service</h1>
+    <p><strong>Last updated:</strong> December 2026</p>
+    <p>By accessing or using Auction Arena (www.auctionarena.org), you agree to these Terms of Service.</p>
+    <h2>1. Eligibility &amp; Simulation-Only Platform</h2>
+    <p>Users must be at least 13 years old. Auction Arena is strictly a free entertainment simulator: no real money is wagered, won, or lost, and all purses, bids, and player prices are virtual with zero real-world monetary value. This is not a gambling platform.</p>
+    <h2>2. Accounts &amp; Fair Play</h2>
+    <p>You are responsible for activity under your account. All auction bids resolved by server-side timer logic are final. Exploiting bugs, automating bids, or disrupting rooms is prohibited and may result in account suspension.</p>
+    <h2>3. Intellectual Property &amp; Non-Affiliation</h2>
+    <p>League and player references are used solely for non-commercial fan simulation and analysis. Supplemental historical IPL stats come from open Cricsheet match data (ODC-By / CC-BY-4.0). Auction Arena is not affiliated with, endorsed by, or sponsored by the IPL, BCCI, or any cricket franchise.</p>
+    <h2>4. Advertisements &amp; Voluntary Donations</h2>
+    <p>Google AdSense may display ads on eligible public editorial pages with your consent. Voluntary donations processed via Razorpay are non-refundable and confer no gameplay advantage.</p>
+    <h2>5. Limitation of Liability &amp; Contact</h2>
+    <p>Because Auction Arena is provided free of charge, liability is limited to zero to the maximum extent permitted by law. For questions, contact <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a> (Baharagora, Jharkhand, India).</p>
+  </main>`,
+})
+
+console.log(`[prerender-public] Generated ${GUIDES.length + 10} static public HTML pages.`)

@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { openCookieSettings } from '../components/CookieConsentBanner'
+import { usePageSeo } from '../components/PublicShell'
 
 const WEB3FORMS_ACCESS_KEY = '5a7d81b6-3b40-470d-bf3c-8b4e3be462f3'
 
@@ -12,9 +13,12 @@ const CONTACT_ITEMS = [
 ]
 
 export default function ContactPage() {
-  useEffect(() => {
-    document.title = 'Contact Us - Auction Arena Support | Cricket Auction Game'
-  }, [])
+  usePageSeo({
+    title: 'Contact Us — Support & Feedback | Auction Arena',
+    description:
+      'Reach the Auction Arena team for support, bug reports, feedback, or privacy inquiries via email, phone, or our contact form. Typical response time: 24–48 hours.',
+    canonical: 'https://www.auctionarena.org/contact',
+  })
 
   const [status, setStatus] = useState('idle') // idle | sending | success | error
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' })
