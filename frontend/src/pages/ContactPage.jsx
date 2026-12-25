@@ -9,7 +9,7 @@ const WEB3FORMS_ACCESS_KEY = '5a7d81b6-3b40-470d-bf3c-8b4e3be462f3'
 const CONTACT_ITEMS = [
   { icon: '📍', label: 'Location', value: 'Baharagora, Jharkhand, India' },
   { icon: '✉️', label: 'Email', value: 'support.auctionarena@gmail.com', href: 'mailto:support.auctionarena@gmail.com' },
-  { icon: '📞', label: 'Phone', value: '+91 9142473745 · +91 9835656896', href: 'tel:+919142473745' },
+  { icon: '📞', label: 'Phone', value: '+91 9661055227 · +91 9835656896', href: 'tel:+919661055227' },
 ]
 
 export default function ContactPage() {
