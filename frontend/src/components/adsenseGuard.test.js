@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ADSENSE_CLIENT,
   ADSENSE_PUB_ID,
-  GOOGLEFC_SCRIPT_URL,
   isAdEligiblePath,
   shouldLoadAds,
-  shouldPauseAdRequests,
+  shouldPauseForExcludedRoute,
   triggerGoogleCmpRevocation,
 } from '../lib/adsenseGuard.js'
 
-test('Funding Choices URL matches publisher ID', () => {
+test('AdSense client and publisher IDs match Auction Arena account', () => {
+  assert.equal(ADSENSE_CLIENT, 'ca-pub-3543205420609830')
   assert.equal(ADSENSE_PUB_ID, 'pub-3543205420609830')
-  assert.equal(GOOGLEFC_SCRIPT_URL, 'https://fundingchoicesmessages.google.com/i/pub-3543205420609830?ers=1')
 })
 
 test('isAdEligiblePath allows only approved public editorial pages', () => {
@@ -58,9 +58,14 @@ test('isAdEligiblePath blocks auth, setup, live auction, demo, legal, and contac
   }
 })
 
-test('shouldLoadAds lets Google CMP load on eligible public routes with no custom gate', () => {
+test('shouldLoadAds loads official AdSense tag only on eligible public routes with zero country blocking', () => {
   assert.equal(shouldLoadAds('/'), true)
   assert.equal(shouldLoadAds('/guides/auction-bidding-strategies'), true)
+  assert.equal(shouldLoadAds('/rules'), true)
+  assert.equal(shouldLoadAds('/help'), true)
+  assert.equal(shouldLoadAds('/changelog'), true)
+  assert.equal(shouldLoadAds('/about'), true)
+  assert.equal(shouldLoadAds('/how-it-works'), true)
   assert.equal(shouldLoadAds('/gallery'), true)
   assert.equal(shouldLoadAds('/login'), false)
   assert.equal(shouldLoadAds('/auction/ROOM1'), false)
@@ -71,38 +76,36 @@ test('shouldLoadAds lets Google CMP load on eligible public routes with no custo
   assert.equal(shouldLoadAds('/terms'), false)
 })
 
-test('shouldPauseAdRequests uses authoritative Google CMP / TCF signals with no timeout fallback', () => {
-  // Always paused on ineligible routes regardless of TCF or googlefcInactive
-  assert.equal(shouldPauseAdRequests('/login', { gdprApplies: false, eventStatus: 'tcloaded' }), true)
-  assert.equal(shouldPauseAdRequests('/auction/ROOM1', { googlefcInactive: true }), true)
-  assert.equal(shouldPauseAdRequests('/contact', null), true)
-  assert.equal(shouldPauseAdRequests('/privacy-policy', null), true)
-  assert.equal(shouldPauseAdRequests('/terms', null), true)
-
-  // Fail-closed while state is unknown or CMP UI is open
-  assert.equal(shouldPauseAdRequests('/', null), true)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: undefined, eventStatus: undefined }), true)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'cmpuishown' }), true)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'stub' }), true)
-  assert.equal(shouldPauseAdRequests('/', { googlefcInactive: true, eventStatus: 'cmpuishown' }), true)
-
-  // Unpause ONLY on authoritative Google signals
-  assert.equal(shouldPauseAdRequests('/', { googlefcInactive: true }), false)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: false, eventStatus: 'tcloaded' }), false)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'tcloaded' }), false)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'useractioncomplete' }), false)
+test('shouldPauseForExcludedRoute pauses strictly on excluded routes without timeout or region guessing', () => {
+  assert.equal(shouldPauseForExcludedRoute('/'), false)
+  assert.equal(shouldPauseForExcludedRoute('/guides'), false)
+  assert.equal(shouldPauseForExcludedRoute('/gallery'), false)
+  assert.equal(shouldPauseForExcludedRoute('/login'), true)
+  assert.equal(shouldPauseForExcludedRoute('/auction/ROOM1'), true)
+  assert.equal(shouldPauseForExcludedRoute('/demo'), true)
+  assert.equal(shouldPauseForExcludedRoute('/contact'), true)
+  assert.equal(shouldPauseForExcludedRoute('/privacy-policy'), true)
+  assert.equal(shouldPauseForExcludedRoute('/terms'), true)
 })
 
-test('triggerGoogleCmpRevocation calls Google CMP revocation API safely without throwing', () => {
+test('triggerGoogleCmpRevocation uses documented googlefc.callbackQueue + showRevocationMessage safely', () => {
+  const queue = []
+  const fn = () => {}
+  const officialWin = { googlefc: { callbackQueue: queue, showRevocationMessage: fn } }
+  assert.deepEqual(triggerGoogleCmpRevocation(officialWin), { invoked: true, mode: 'queued_official' })
+  assert.equal(queue[0], fn)
+
   let directCalls = 0
   const directWin = { googlefc: { showRevocationMessage: () => { directCalls++ } } }
   assert.deepEqual(triggerGoogleCmpRevocation(directWin), { invoked: true, mode: 'direct' })
   assert.equal(directCalls, 1)
 
-  const queue = []
-  const queuedWin = { googlefc: { callbackQueue: queue } }
-  assert.deepEqual(triggerGoogleCmpRevocation(queuedWin), { invoked: true, mode: 'queued' })
-  assert.equal(queue.length, 1)
+  const lateQueue = []
+  assert.deepEqual(triggerGoogleCmpRevocation({ googlefc: { callbackQueue: lateQueue } }), {
+    invoked: true,
+    mode: 'queued',
+  })
+  assert.equal(lateQueue.length, 1)
 
   assert.deepEqual(triggerGoogleCmpRevocation({}), { invoked: false, mode: 'unavailable' })
   assert.deepEqual(triggerGoogleCmpRevocation(null), { invoked: false, mode: 'unavailable' })
