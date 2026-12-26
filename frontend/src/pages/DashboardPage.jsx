@@ -526,7 +526,7 @@ export default function DashboardPage() {
                   <ul className="list-disc pl-5 space-y-1">
                     <li><strong>Basic Account Information:</strong> Your display name, username, and email address (collected via secure authentication).</li>
                     <li><strong>Gameplay Data:</strong> Bids placed, auction participation history, team selections, and general game activity.</li>
-                    <li><strong>Technical Data:</strong> Browser type, device information, and standard web analytics to ensure smooth performance.</li>
+                    <li><strong>Technical Data:</strong> Browser type, device information, and server error logs to ensure smooth performance and stability.</li>
                   </ul>
 
                   <p><strong>2. How We Use Your Information</strong><br/>The data we collect is strictly used to:</p>

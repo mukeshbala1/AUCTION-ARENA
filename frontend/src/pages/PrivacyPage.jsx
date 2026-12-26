@@ -50,7 +50,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-6 mt-3 space-y-2">
               <li><strong className="text-white">Account Information:</strong> Your display name, username, and email address — collected during sign-in via Google OAuth.</li>
               <li><strong className="text-white">Gameplay Data:</strong> Auction room history, bids placed, team selections, squad compositions, and general in-game activity.</li>
-              <li><strong className="text-white">Technical / Device Data:</strong> Browser type, device type, operating system, IP address, and referring URLs — used for analytics and platform stability.</li>
+              <li><strong className="text-white">Technical / Device Data:</strong> Browser type, device type, operating system, IP address, and referring URLs — used for diagnostics and platform stability.</li>
               <li><strong className="text-white">Cookies &amp; Similar Technologies:</strong> We and our third-party partners (including Google) use cookies and similar tracking technologies. See Section 5 for details.</li>
             </ul>
           </Section>
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-6 mt-3 space-y-2">
               <li>Visiting <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-[#FF5A00] hover:text-white transition-colors">Google Ads Settings</a></li>
               <li>Visiting the <a href="https://www.networkadvertising.org/choices/" target="_blank" rel="noopener noreferrer" className="text-[#FF5A00] hover:text-white transition-colors">Network Advertising Initiative opt-out page</a></li>
-              <li>Installing the <a href="https://support.google.com/ads/answer/7395996" target="_blank" rel="noopener noreferrer" className="text-[#FF5A00] hover:text-white transition-colors">Google Analytics Opt-out Browser Add-on</a></li>
+              <li>Using the <em>Manage / Withdraw Ad Consent</em> button below (powered by Google&apos;s certified CMP where applicable)</li>
             </ul>
             <p className="mt-3">
               For more information about how Google uses data when you use our website, please visit:{' '}

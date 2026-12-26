@@ -3,12 +3,21 @@ import PublicShell, { usePageSeo } from '../components/PublicShell'
 
 const RELEASES = [
   {
+    date: 'December 26, 2026',
+    version: 'Editorial Content, Original Artwork & Rights Cleanup',
+    items: [
+      'Replaced legacy promotional posters and Open Graph banner with original cricket illustrations, historical milestone cards (9,214 users / 12,110 rooms as of Dec 2026), and an anonymized Unsold Selection demo preview.',
+      'Deepened all six strategy guides with worked increment-slab examples, budget allocation tables, penalty walkthroughs, and FAQs.',
+      'Added full user-visible prerendering for the homepage and expanded static HTML mirroring for Rules, Help, About, How It Works, Demo, and Changelog.',
+    ],
+  },
+  {
     date: 'December 25, 2026',
     version: 'Public SEO & Learning Hub',
     items: [
-      'Added public /gallery page with 27 optimized WebP screenshots (Day & Night modes) and posters, plus pre-rendered ImageObject structured data and image-sitemap.xml.',
+      'Added public /gallery page with optimized WebP screenshots (Day & Night modes), original artwork, and milestone cards, plus pre-rendered ImageObject structured data and image-sitemap.xml.',
       'Launched public /guides tutorials, /rules, /help, /changelog, and an isolated no-login /demo interactive auction simulator.',
-      'Restricted AdSense loading strictly to eligible editorial public pages via AdSenseRouteGuard and added a Cookie Consent banner.',
+      'Restricted AdSense loading strictly to eligible editorial public pages via AdSenseRouteGuard using Google’s certified CMP.',
     ],
   },
   {

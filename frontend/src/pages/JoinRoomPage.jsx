@@ -191,6 +191,21 @@ export default function JoinRoomPage() {
             </div>
           </div>
         )}
+        {/* How joining works — helpful guidance without altering join behavior */}
+        <section className="glass p-5 mt-5 anim-3">
+          <h2 className="font-bebas text-lg tracking-[2px] text-gold mb-2">How to Join a Live IPL Auction Room</h2>
+          <ol className="space-y-1.5 text-xs text-muted leading-relaxed list-decimal pl-4">
+            <li>Ask your room host for the 6-character code shown in the Lobby.</li>
+            <li>Enter the code above and tap <strong className="text-white">Find Room</strong> to preview sport mode, purse, squad size, and overseas limit.</li>
+            <li>Tap <strong className="text-white">Join Room</strong> to pick your franchise and mark Ready — or rejoin an active/paused room anytime.</li>
+          </ol>
+          <p className="text-[11px] text-muted mt-3">
+            No room code yet? Try the offline{' '}
+            <Link to="/demo" className="text-gold hover:underline">Guest Demo</Link>{' '}
+            or read{' '}
+            <Link to="/guides/how-to-host-ipl-auction-with-friends" className="text-gold hover:underline">How to Host</Link>.
+          </p>
+        </section>
       </div>
     </div>
   )

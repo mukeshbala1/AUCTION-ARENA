@@ -16,21 +16,21 @@ const SPORTS = [
 
 const FEATS = [
   ['⚡','Server-Side Timer','15s countdown on the server. No desync, no cheating.'],
-  ['🎙️','Lady Voice Announcer','Fast female AI voice announces every bid and sale live.'],
-  ['🤖','Gemini AI Analysis','Post-auction squad rankings with strengths, best XI, predictions.'],
+  ['🎙️','Voice Announcer','Optional Web Speech voice announces bids and sales live.'],
+  ['🤖','Deterministic Analysis','v2.0.0 math rankings + Gemini commentary & Best XI.'],
   ['📊','Excel Export','Download all squads as .xlsx with full stats. Runs in browser.'],
   ['🔴','Real-Time Bidding','Socket.io powered — rival bids appear instantly with a flash.'],
-  ['🏳️','Overseas Cap Rules','Max 8 overseas enforced live. Auto-disabled when cap is hit.'],
-  ['↩️','Unsold Round','All unsold players re-enter. Skip tracking resets entirely.'],
+  ['🏳️','Overseas Cap Rules','Configurable cap (4–11 IPL / 4–6 Legends) enforced live.'],
+  ['↩️','Unsold Round','Pick up to 5 unsold players per team for re-auction.'],
   ['💰','Purse Enforcement','Smart purse tracking — shows Insufficient Funds instantly.'],
 ]
 
 const STEPS = [
-  ['1', 'Create a Room (Host)', 'Sign in and click "Create Room". Choose your sport, set the purse amount, squad limits, and player order.'],
-  ['2', 'Invite Friends', 'Share the unique 6-character room code. Friends can join instantly from the landing page.'],
-  ['3', 'Mark Ready & Start', 'Once all teams are in the lobby and have clicked "Mark Ready", the admin can start the auction.'],
-  ['4', 'Bid to Win', 'Use the bid buttons (+₹25L, +₹50L) to place your bid. If no one bids before the 15s timer runs out, the player is yours!'],
-  ['5', 'Analysis & Export', 'After the unsold round, view your AI squad analysis or download the full auction results as an Excel file.'],
+  ['1', 'Create a Room (Host)', 'Sign in with Google and click "Create Room". Choose Normal IPL or IPL Legends, purse, squad limits, and player order.'],
+  ['2', 'Invite Friends', 'Share the unique 6-character room code. Friends sign in and enter the code to join your private lobby.'],
+  ['3', 'Mark Ready & Start', 'Once all teams pick franchises in the lobby and click "Mark Ready", the admin starts the auction.'],
+  ['4', 'Bid to Win', 'Bid using official slabs (+₹25L, +₹50L, or +₹1Cr at ≥₹7Cr). The timer resets to 15s on each accepted bid.'],
+  ['5', 'Analysis & Export', 'After the unsold re-auction round, view deterministic squad analysis or export squads to Excel (.xlsx).'],
 ]
 
 const LANDING_FAQ = [
@@ -39,24 +39,24 @@ const LANDING_FAQ = [
     a: 'Yes, Auction Arena is free to play online. Create private rooms for Normal IPL (235 active players) or Greatest IPL Players (150 legends), review deterministic squad analysis, and export squads to Excel at zero cost. All currency is virtual with no real-money wagering.'
   },
   {
-    q: 'How do I play the cricket auction game online with friends?',
-    a: 'Click "Create Room", select IPL Cricket, customize your team purse (e.g. ₹120 Crore), and share your 6-character room code with friends. They can enter the code on the homepage, choose a team name, and immediately participate in the live 15-second bidding war!'
+    q: 'How do I play the IPL auction game online with friends?',
+    a: 'Click "Create Room", choose Normal IPL or IPL Legends, customize your virtual purse (₹50–₹150 Cr, default ₹120 Cr), and share your 6-character room code with friends. They sign in, enter the code, pick a team, and join the live 15-second bidding room!'
   },
   {
     q: 'What other auction-related games can I play for free?',
-    a: 'In addition to our flagship IPL Cricket Auction game, you can play the Greatest IPL Players (IPL Legends) 150-player 8-team mode, with World Football coming soon. All modes are completely free.'
+    a: 'In addition to our flagship IPL Cricket Auction game, you can play the Greatest IPL Players (IPL Legends) 150-player 2–8 team mode, with World Football coming soon. All modes are completely free.'
   },
   {
-    q: 'How does the live bidding timer and team purse work?',
-    a: 'Every player nomination triggers a synchronized 15-second server countdown. Teams place bids in ₹25 Lakh or ₹50 Lakh increments. The system strictly enforces the ₹120 Crore budget and the 8-overseas player restriction so nobody overspends or breaks the rules.'
+    q: 'How does the live bidding timer, slabs, and team purse work?',
+    a: 'Every accepted bid resets the synchronized 15-second server countdown. Increments follow official slabs: <₹5 Cr (+₹25L only), ₹5–6.99 Cr (+₹25L or +₹50L), and ≥₹7 Cr (+₹25L, +₹50L, or +₹1 Cr). Virtual purse, squad size, and configurable overseas caps (4–11 IPL / 4–6 Legends) are enforced server-side.'
   },
   {
     q: 'Can I export my cricket auction squads to Excel?',
     a: 'Yes! At the end of the auction, click the Export button to instantly download a formatted .xlsx spreadsheet with complete squad rosters, purchase prices, remaining purse, and overseas player statistics.'
   },
   {
-    q: 'Do my friends need to install an app or create an account?',
-    a: 'No! Auction Arena runs 100% inside any web browser on mobile phones, tablets, or computers. Friends do not need to download an app or register — only the room host signs in to manage room settings.'
+    q: 'Do my friends need to install an app or sign in?',
+    a: 'No app download is required — Auction Arena runs in any modern mobile or desktop browser. Google sign-in is required to create or join live multiplayer rooms, and anyone can try bidding with zero login in our isolated Guest Demo at /demo.'
   }
 ]
 
@@ -273,7 +273,7 @@ export default function LandingPage() {
             style={{background:'rgba(255,255,255,0.03)',border:'1px solid rgba(255,255,255,0.1)'}}>
           <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A00] shrink-0" style={{animation:'pulse 2s infinite'}}/>
           <span className="text-[#FF5A00] text-[10px] sm:text-xs tracking-[1px] uppercase font-semibold truncate">
-            Real-time Multiplayer · Up to 10 Players · 3 Sports
+            Real-time Multiplayer · Up to 10 Teams · 2 Live Cricket Modes
           </span>
         </div>
         
@@ -323,7 +323,7 @@ export default function LandingPage() {
       {/* SPORTS */}
       <section id="sports" className="defer-render relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-20 sm:py-32">
         <h2 className="font-sans font-semibold text-4xl sm:text-5xl md:text-6xl tracking-tight mb-4 text-white">The Arenas</h2>
-        <p className="text-muted text-sm sm:text-base mb-12 max-w-xl font-medium">Configure your room, invite friends, and bid live. Experience premium auction mechanics across three distinct sports.</p>
+        <p className="text-muted text-sm sm:text-base mb-12 max-w-xl font-medium">Configure your room, invite friends, and bid live. Experience responsive auction mechanics across two live cricket modes (World Football coming soon).</p>
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {SPORTS.map(s=>{
@@ -397,10 +397,10 @@ export default function LandingPage() {
       <section className="defer-render relative z-10 max-w-5xl mx-auto px-4 md:px-8 pb-24 text-center">
         <span className="text-[#FF5A00] text-xs font-bold uppercase tracking-widest mb-3 block">Why Play Auction Arena</span>
         <h2 className="font-sans font-semibold text-3xl sm:text-4xl md:text-5xl tracking-tight mb-6 text-white">
-          The Internet's #1 Free Cricket Auction Game
+          Built for Real-Time IPL Auction Game Nights
         </h2>
         <p className="text-muted text-sm sm:text-base leading-relaxed mb-10 font-medium max-w-3xl mx-auto">
-          Auction Arena brings the excitement of the IPL Mega Auction directly to your browser. Play with friends in real time, build your dream squad within the ₹120 Crore purse, adhere to the 8 overseas player limit, and let Gemini AI rank your final team. Best of all, it is 100% free with no apps to download.
+          Auction Arena brings the excitement of an IPL-style player auction directly to your browser. Play with friends in real time, build your dream squad within a ₹120 Crore virtual purse, adhere to configurable overseas caps (4–11 IPL / 4–6 Legends), and review deterministic v2.0.0 squad rankings with Gemini commentary. Best of all, it is 100% free with no apps to download.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
           <div className="p-6 rounded-2xl" style={{background:'rgba(255,255,255,0.02)',border:'1px solid rgba(255,255,255,0.06)'}}>
@@ -503,7 +503,7 @@ export default function LandingPage() {
         
         <div className="flex flex-col items-center sm:items-start w-full sm:w-auto order-1">
           <span className="font-bebas text-xl tracking-[4px] text-white">AUCTION<span className="text-[#FF5A00]"> ARENA</span></span>
-          <span className="block text-muted text-xs mt-2 font-medium">© 2026 Auction Arena. All rights reserved.</span>
+          <span className="block text-muted text-xs mt-2 font-medium">© 2026 Auction Arena. Virtual currency only · Not affiliated with IPL, BCCI, or any franchise.</span>
         </div>
         
         <div className="flex flex-row items-center justify-center gap-8 sm:gap-12 w-full sm:w-auto order-3 sm:order-2">
@@ -583,7 +583,7 @@ export default function LandingPage() {
                   <ul className="list-disc pl-5 space-y-2">
                     <li><strong>Basic Account Information:</strong> Your display name, username, and email address (collected via secure authentication).</li>
                     <li><strong>Gameplay Data:</strong> Bids placed, auction participation history, team selections, and general game activity.</li>
-                    <li><strong>Technical Data:</strong> Browser type, device information, and standard web analytics to ensure smooth performance.</li>
+                    <li><strong>Technical Data:</strong> Browser type, device information, and server error logs to ensure smooth performance and stability.</li>
                   </ul>
 
                   <p className="text-white font-semibold mt-4">2. How We Use Your Information</p>

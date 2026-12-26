@@ -6,13 +6,13 @@ import { GALLERY_URL, SEO_GALLERY_IMAGES, SITE_ORIGIN } from '../data/seoGallery
 
 const PAGE_TITLE = 'Gallery — Auction Arena Live Screenshots & Milestones'
 const PAGE_DESC =
-  'Explore genuine screenshots of Auction Arena live IPL auctions, re-auction rounds, player statistics, AI squad analysis, mobile interface, and 10,000+ users / 12,000+ rooms milestones.'
+  'Explore original Auction Arena artwork, live IPL auction screenshots, re-auction rounds, player statistics, squad analysis, mobile interface, and historical milestones (9,214 users / 12,110 rooms as of Dec 2026).'
 
 export default function GalleryPage() {
   const [selected, setSelected] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
 
-  const categories = ['All', 'Milestones', 'Posters', 'Day Mode', 'Night Mode']
+  const categories = ['All', 'Milestones', 'Artwork', 'Day Mode', 'Night Mode']
   const filtered = activeCategory === 'All'
     ? SEO_GALLERY_IMAGES
     : SEO_GALLERY_IMAGES.filter((img) => img.category === activeCategory)

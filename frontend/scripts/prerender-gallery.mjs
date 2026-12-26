@@ -22,7 +22,7 @@ const escapeHtml = (str) =>
 const baseHtml = fs.readFileSync(indexPath, 'utf8')
 const PAGE_TITLE = 'Gallery — Auction Arena Live Screenshots & Milestones'
 const PAGE_DESC =
-  'Explore genuine screenshots of Auction Arena live IPL auctions, re-auction rounds, player statistics, AI squad analysis, mobile interface, and 10,000+ users / 12,000+ rooms milestones.'
+  'Explore original Auction Arena artwork, live IPL auction screenshots, re-auction rounds, player statistics, squad analysis, mobile interface, and historical milestones (9,214 users / 12,110 rooms as of Dec 2026).'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -93,7 +93,7 @@ let html = baseHtml
   )
   .replace(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image" content="${SITE_ORIGIN}/seo-images/auction-arena-12000-auction-rooms.webp" />`
+    `<meta property="og:image" content="${SITE_ORIGIN}/seo-images/auction-arena-milestone-12110-rooms.webp" />`
   )
 
 // Ensure canonical exists if baseHtml didn't already include one

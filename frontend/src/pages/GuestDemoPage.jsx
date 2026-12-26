@@ -349,6 +349,28 @@ export default function GuestDemoPage() {
           </div>
         </div>
       )}
+
+      {/* Helpful explanatory section below the demo (zero ads on /demo) */}
+      <section className="mt-10 rounded-2xl p-6" style={{ background: '#13131f', border: '0.5px solid rgba(255,255,255,0.09)' }}>
+        <h2 className="font-bebas text-2xl tracking-[2px] text-gold mb-2">What This Offline Demo Teaches You</h2>
+        <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
+          This interactive cricket auction game demo mirrors the exact increment slabs, opening-bid formula, highest-bidder lock, overseas cap, and 15-second countdown reset used inside live Auction Arena rooms — running strictly inside your browser with simulated bot rivals and zero backend or live-room connection.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300">
+          <div className="p-3.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.07)' }}>
+            <strong className="text-white block mb-1">Increment Slabs</strong>
+            &lt;₹5 Cr: +₹25 L · ₹5–6.99 Cr: +₹25 L/+₹50 L · ≥₹7 Cr: +₹25 L/+₹50 L/+₹1 Cr.
+          </div>
+          <div className="p-3.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.07)' }}>
+            <strong className="text-white block mb-1">Overseas Cap (✈️)</strong>
+            Limited to 2 overseas buys in this 5-lot demo; live rooms enforce 4–11 (IPL) or 4–6 (Legends).
+          </div>
+          <div className="p-3.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.07)' }}>
+            <strong className="text-white block mb-1">Next Step</strong>
+            Read the <Link to="/guides/auction-bidding-strategies" className="text-gold hover:underline">Bidding Strategies Guide</Link> or <Link to="/rules" className="text-gold hover:underline">Official Rules</Link>.
+          </div>
+        </div>
+      </section>
     </PublicShell>
   )
 }
