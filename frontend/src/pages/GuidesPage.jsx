@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PublicShell, { usePageSeo } from '../components/PublicShell'
 import { GUIDES, getGuideBySlug } from '../data/guidesData'
@@ -42,6 +42,10 @@ export default function GuidesPage() {
   }, [guide])
 
   usePageSeo(seo)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [slug])
 
   if (slug && !guide) {
     return (
@@ -93,6 +97,12 @@ export default function GuidesPage() {
                 {sec.paragraphs?.map((p, idx) => (
                   <p key={idx} className="text-slate-300 text-sm sm:text-[15px] leading-[1.8] mb-3">{p}</p>
                 ))}
+                {sec.image && (
+                  <figure className="rounded-2xl overflow-hidden my-5" style={{ background: '#13131f', border: '0.5px solid rgba(255,255,255,0.1)' }}>
+                    <img src={sec.image} alt={sec.imageAlt || sec.heading} className="w-full aspect-video object-cover block" loading="lazy" decoding="async" />
+                    {sec.imageAlt && <figcaption className="px-4 py-2 text-[11px] text-muted">{sec.imageAlt}</figcaption>}
+                  </figure>
+                )}
                 {sec.bullets && (
                   <ul className="list-disc pl-6 space-y-2 text-slate-300 text-sm leading-relaxed mt-2">
                     {sec.bullets.map((b, idx) => (

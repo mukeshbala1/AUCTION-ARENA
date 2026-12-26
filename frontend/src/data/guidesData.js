@@ -40,9 +40,11 @@ export const GUIDES = [
       {
         heading: '4. Manage Live Bidding Smoothly as Host',
         paragraphs: [
-          'During live bidding, the server runs one shared 15-second countdown timer for every connected device. As admin, you also have Pause, Resume, and End Main controls in case someone disconnects or your group needs a quick break.',
-          'When all main-round lots conclude, any unsold players move into the Unsold Selection phase so managers can nominate players for a second-chance Re-Auction before finalizing squads.',
+          'During live bidding, the server runs one shared 15-second countdown timer for every connected device. As admin, you also have Pause (⏸), Resume (▶), and End Main controls in case someone disconnects or your group needs a quick break.',
+          'When all main-round lots conclude (or you confirm End Main), any remaining unsold players move into the Unsold Selection phase so managers can nominate up to 5 players each for a second-chance Re-Auction before finalizing squads.',
         ],
+        image: '/seo-images/auction-arena-pause-overlay.webp',
+        imageAlt: 'Auction Arena paused overlay displayed to participants when the host pauses the live auction',
       },
     ],
   },
@@ -198,10 +200,20 @@ export const GUIDES = [
         ],
       },
       {
-        heading: 'Selecting Unsold Players',
+        heading: 'Ending the Main Auction Safely',
         paragraphs: [
-          'Only unsold players from your own room’s dataset appear — Normal IPL rooms never mix with IPL Legends players. Teams nominate the unsold players they want brought back up to the room selection cap, and the admin launches the second-chance round.',
+          'When the host clicks "End Main" during a live auction, Auction Arena displays the confirmation modal below explaining that all remaining players will be marked unsold and sent to the Unsold Round selection page. Each team can select up to 5 players for re-auction.',
         ],
+        image: '/seo-images/auction-arena-end-main-auction-modal.webp',
+        imageAlt: 'Auction Arena End Main Auction confirmation modal with 5-player selection note',
+      },
+      {
+        heading: 'Selecting Up to 5 Unsold Players',
+        paragraphs: [
+          'Only unsold players from your own room’s dataset appear — Normal IPL rooms never mix with IPL Legends players. Teams can search by name, filter by role (Batsman, All-Rounder, Bowler, Wicketkeeper, Uncapped), nominate up to 5 unsold players, and click Submit Selections to launch the second-chance round.',
+        ],
+        image: '/seo-images/auction-arena-unsold-selection.webp',
+        imageAlt: 'Auction Arena Unsold Selection screen showing search bar, role filters, 0/5 limit, and Submit Selections button',
       },
       {
         heading: 'Finalizing Your Squad Under Tight Caps',

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import ChristmasLogoAccent from './christmas/ChristmasLogoAccent'
 import { openCookieSettings } from './CookieConsentBanner'
 
@@ -62,6 +62,12 @@ export function usePageSeo({ title, description, canonical, jsonLd }) {
 }
 
 export default function PublicShell({ children, active = '' }) {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [pathname])
+
   const navLinks = [
     { to: '/demo', label: 'Demo', key: 'demo' },
     { to: '/guides', label: 'Guides', key: 'guides' },

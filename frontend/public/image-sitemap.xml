@@ -154,6 +154,21 @@
       <image:caption>Deterministic rankings, Best Playing XI selection, and 24 special awards rendered cleanly in day mode.</image:caption>
     </image:image>
     <image:image>
+      <image:loc>https://www.auctionarena.org/seo-images/auction-arena-end-main-auction-modal.webp</image:loc>
+      <image:title>End Main Auction Confirmation Modal</image:title>
+      <image:caption>Confirm ending the main round before moving remaining unsold players to Unsold Selection.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.auctionarena.org/seo-images/auction-arena-unsold-selection.webp</image:loc>
+      <image:title>Unsold Player Selection (5-Player Cap)</image:title>
+      <image:caption>Teams search and filter unsold players to nominate up to 5 players each for the re-auction round.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.auctionarena.org/seo-images/auction-arena-pause-overlay.webp</image:loc>
+      <image:title>Live Auction Paused Screen</image:title>
+      <image:caption>Participants see this synced pause overlay whenever the room host pauses live bidding.</image:caption>
+    </image:image>
+    <image:image>
       <image:loc>https://www.auctionarena.org/seo-images/auction-arena-mobile-interface-day.webp</image:loc>
       <image:title>Mobile Live Auction Interface (Day Mode)</image:title>
       <image:caption>Clean, bright mobile bidding screen tailored for quick one-handed bids on smartphones.</image:caption>

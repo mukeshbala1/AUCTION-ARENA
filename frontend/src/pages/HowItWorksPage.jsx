@@ -81,6 +81,13 @@ const STEPS_DETAILED = [
       alt: 'Auction Arena live bidding room showing current bid, 15-second countdown timer, and bid increment buttons',
       caption: 'Real-time Socket.IO bidding with atomic increment validation and 15-second reset clock.',
     },
+    extraScreenshots: [
+      {
+        src: '/seo-images/auction-arena-pause-overlay.webp',
+        alt: 'Auction Arena paused overlay shown to participants when the admin clicks the Pause button',
+        caption: 'When the admin taps Pause (⏸), participants see this synced pause screen with the countdown frozen until resumed.',
+      },
+    ],
   },
   {
     num: '06',
@@ -101,18 +108,30 @@ const STEPS_DETAILED = [
   {
     num: '07',
     icon: '↩️',
-    title: 'Unsold Selection & Re-Auction Round',
-    desc: 'After the main auction concludes, any unsold players from your room’s own dataset enter Unsold Selection. Managers nominate unsold players for a second-chance Re-Auction round under the exact same timer, purse, and cap rules.',
+    title: 'End Main Auction, Unsold Selection & Re-Auction',
+    desc: 'When the host clicks "End Main" (or all main lots complete), a confirmation modal warns that remaining players will be marked unsold and sent to Unsold Selection. Each team can pick up to 5 unsold players from the room’s own dataset to bring back for the second-chance Re-Auction round under the same timer, purse, and cap rules.',
     tips: [
-      'Only unsold players from your room’s dataset appear — zero cross-mode mixing.',
-      'Overseas indicators (✈️) remain visible throughout re-auction and squad views.',
-      'Ideal for filling missing wicketkeeper, opener, or spin-bowler slots late.',
+      'Clicking "End Main" opens the End Main Auction? confirmation modal before advancing.',
+      'On Unsold Selection, search or filter by role (Batsman, All-Rounder, Bowler, Wicketkeeper, Uncapped) and submit up to 5 picks.',
+      'Only unsold players from your room’s dataset appear — zero cross-mode mixing, with overseas (✈️) indicators preserved.',
     ],
     screenshot: {
-      src: '/seo-images/auction-arena-re-auction.webp',
-      alt: 'Auction Arena re-auction round featuring an unsold overseas player and live countdown',
-      caption: 'Second-chance bidding for nominated unsold players.',
+      src: '/seo-images/auction-arena-end-main-auction-modal.webp',
+      alt: 'Auction Arena End Main Auction confirmation modal noting that remaining players will be marked unsold and each team can select up to 5 players',
+      caption: '1. Admin clicks End Main and confirms transitioning remaining players to Unsold Selection.',
     },
+    extraScreenshots: [
+      {
+        src: '/seo-images/auction-arena-unsold-selection.webp',
+        alt: 'Auction Arena Unsold Selection screen with role filters, search bar, 0/5 selection counter, and Submit Selections button',
+        caption: '2. Each team picks up to 5 unsold players (search & role filters) to nominate for re-auction.',
+      },
+      {
+        src: '/seo-images/auction-arena-re-auction.webp',
+        alt: 'Auction Arena re-auction round featuring an unsold overseas player and live countdown',
+        caption: '3. Nominated players return for a second-chance live Re-Auction round.',
+      },
+    ],
   },
   {
     num: '08',
@@ -215,7 +234,7 @@ export default function HowItWorksPage() {
         <section className="max-w-5xl mx-auto px-6 md:px-8 pb-20">
           <h2 className="font-sans font-semibold text-3xl sm:text-4xl text-white mb-10" style={{ letterSpacing: '-0.02em' }}>Step-by-Step Visual Journey</h2>
           <div className="space-y-6">
-            {STEPS_DETAILED.map(({ num, icon, title, desc, tips, screenshot, screenshotNote }) => (
+            {STEPS_DETAILED.map(({ num, icon, title, desc, tips, screenshot, screenshotNote, extraScreenshots }) => (
               <article key={num} className="p-6 sm:p-7 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <div className={`grid grid-cols-1 ${screenshot ? 'lg:grid-cols-[1.05fr_0.95fr]' : ''} gap-6 items-center`}>
                   <div>
@@ -253,6 +272,23 @@ export default function HowItWorksPage() {
                     </figure>
                   )}
                 </div>
+
+                {extraScreenshots?.length > 0 && (
+                  <div className={`grid grid-cols-1 ${extraScreenshots.length > 1 ? 'md:grid-cols-2' : 'max-w-xl'} gap-4 mt-5`}>
+                    {extraScreenshots.map((ex) => (
+                      <figure key={ex.src} className="rounded-xl overflow-hidden m-0" style={{ background: '#0e0e18', border: '1px solid rgba(255,255,255,0.09)' }}>
+                        <img
+                          src={ex.src}
+                          alt={ex.alt}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full aspect-video object-cover block"
+                        />
+                        <figcaption className="px-3.5 py-2 text-[11px] text-muted">{ex.caption}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </div>

@@ -53,28 +53,29 @@ export default function CookieConsentBanner() {
       }}
     >
       <div className="flex items-start justify-between gap-2 mb-1.5">
-        <span className="text-xs font-bold text-white">Privacy &amp; Ad Settings</span>
+        <span className="text-xs font-bold text-white xmas-keep-white">Privacy &amp; Ad Settings</span>
         <button
           type="button"
           onClick={() => setFallbackOpen(false)}
-          className="text-muted hover:text-white text-sm leading-none px-1 bg-transparent border-0 cursor-pointer"
+          className="text-muted hover:text-white text-sm leading-none px-1 bg-transparent border-0 cursor-pointer xmas-keep-white"
           aria-label="Close privacy settings notice"
         >
           ×
         </button>
       </div>
-      <p className="text-xs text-slate-200 leading-relaxed mb-3">
+      <p className="text-xs leading-relaxed mb-3 xmas-keep-white" style={{ color: '#e2e8f0' }}>
         European privacy consent is managed directly by Google&apos;s certified consent dialog when applicable to your region. You can also manage personalized ads anytime in{' '}
         <a
           href="https://adssettings.google.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#F2A623] hover:underline"
+          style={{ color: '#F2A623' }}
+          className="hover:underline"
         >
           Google Ad Settings
         </a>{' '}
         or review our{' '}
-        <Link to="/privacy-policy" onClick={() => setFallbackOpen(false)} className="text-[#F2A623] hover:underline">
+        <Link to="/privacy-policy" onClick={() => setFallbackOpen(false)} style={{ color: '#F2A623' }} className="hover:underline">
           Privacy Policy
         </Link>.
       </p>

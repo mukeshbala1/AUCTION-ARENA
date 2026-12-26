@@ -71,13 +71,16 @@ for (const g of GUIDES) {
   const secHtml = g.sections
     .map((s) => {
       const ps = (s.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')
+      const img = s.image
+        ? `<figure><img src="${esc(s.image)}" alt="${esc(s.imageAlt || s.heading)}" style="width:100%;height:auto;border-radius:12px;" /><figcaption>${esc(s.imageAlt || '')}</figcaption></figure>`
+        : ''
       const ul = s.bullets ? `<ul>${s.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''
       const tbl = s.table
         ? `<table><thead><tr>${s.table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.table.rows
             .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
             .join('')}</tbody></table>`
         : ''
-      return `<section><h2>${esc(s.heading)}</h2>${ps}${ul}${tbl}</section>`
+      return `<section><h2>${esc(s.heading)}</h2>${ps}${img}${ul}${tbl}</section>`
     })
     .join('\n')
 
