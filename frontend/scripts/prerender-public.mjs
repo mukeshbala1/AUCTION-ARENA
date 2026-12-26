@@ -243,8 +243,8 @@ writePage('/privacy-policy', {
     <p>All purses, bids, and player prices are virtual simulation points with zero real-world monetary value. Voluntary donations are processed exclusively via Razorpay; Auction Arena never stores card or bank details.</p>
     <h2>3. Third-Party Services</h2>
     <p>We do not sell personal information. Limited data is handled by Supabase (database/auth), Google Gemini API (non-personal post-auction squad commentary), Resend (opt-in transactional emails), and Google AdSense (only on eligible public editorial pages after consent).</p>
-    <h2>4. Cookies, Google AdSense &amp; Consent Withdrawal</h2>
-    <p>Google AdSense scripts are restricted to eligible public editorial pages (Home, Guides, Rules, Help, Changelog, About, How It Works, Gallery) and never load on login, setup, lobby, live auction, re-auction, demo, export, analysis, legal, or contact pages. You can withdraw or update consent anytime using the Cookie Settings control in our footer.</p>
+    <h2>4. Cookies, Google AdSense &amp; Certified CMP</h2>
+    <p>Google AdSense scripts are restricted to eligible public editorial pages (Home, Guides, Rules, Help, Changelog, About, How It Works, Gallery) and never load on login, setup, lobby, live auction, re-auction, demo, export, analysis, legal, or contact pages. Where required (including the EEA, UK, and Switzerland), consent is collected and revoked through Google&apos;s certified European regulations CMP using IAB TCF v2.2 signals.</p>
     <h2>5. Data Retention, Children &amp; Security</h2>
     <p>Auction Arena is intended for users aged 13 and above. We use HTTPS, OAuth 2.0, and database row-level security. Deletion requests are processed within 30 days via <a href="mailto:support.auctionarena@gmail.com" style="color:#F2A623;">support.auctionarena@gmail.com</a>.</p>
     <p>Location: Baharagora, Jharkhand, India · Phone: +91 9661055227</p>

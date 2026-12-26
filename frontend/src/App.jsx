@@ -106,7 +106,6 @@ function Guard({ children }) {
 export default function App() {
   const setActiveUsers = useStore(s => s.setActiveUsers)
   const { pathname } = useLocation()
-  const [consentState, setConsentState] = useState(null)
 
   useEffect(() => {
     if (pathname === '/') return
@@ -152,7 +151,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<PageLoader />}>
-      <AdSenseRouteGuard consentState={consentState} />
+      <AdSenseRouteGuard />
       <Routes>
         <Route path="/"                    element={<LandingPage />} />
         <Route path="/login"               element={<LoginPage />} />
@@ -185,7 +184,7 @@ export default function App() {
           <Route path="/christmas-preview" element={<ChristmasPreviewPage />} />
         )}
       </Routes>
-      <CookieConsentBanner onChange={setConsentState} />
+      <CookieConsentBanner />
     </Suspense>
   )
 }

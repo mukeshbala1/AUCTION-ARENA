@@ -1,12 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isAdEligiblePath, shouldLoadAds, CONSENT_KEY } from '../lib/adsenseGuard.js'
-
-function mockStorage(val) {
-  return {
-    getItem: (k) => (k === CONSENT_KEY ? val : null),
-  }
-}
+import {
+  isAdEligiblePath,
+  shouldLoadAds,
+  shouldPauseAdRequests,
+  triggerGoogleCmpRevocation,
+} from '../lib/adsenseGuard.js'
 
 test('isAdEligiblePath allows only approved public editorial pages', () => {
   const allowed = [
@@ -26,7 +25,7 @@ test('isAdEligiblePath allows only approved public editorial pages', () => {
   }
 })
 
-test('isAdEligiblePath blocks auth, setup, live auction, demo, legal, and admin pages', () => {
+test('isAdEligiblePath blocks auth, setup, live auction, demo, legal, and contact pages', () => {
   const blocked = [
     '/login',
     '/auth/callback',
@@ -52,14 +51,53 @@ test('isAdEligiblePath blocks auth, setup, live auction, demo, legal, and admin 
   }
 })
 
-test('shouldLoadAds requires BOTH eligible path AND explicit accepted consent', () => {
-  assert.equal(shouldLoadAds('/', null, mockStorage(null)), false)
-  assert.equal(shouldLoadAds('/', 'essential', mockStorage('accepted')), false)
-  assert.equal(shouldLoadAds('/', 'withdrawn', mockStorage('accepted')), false)
-  assert.equal(shouldLoadAds('/', null, mockStorage('essential')), false)
-  assert.equal(shouldLoadAds('/', null, mockStorage('accepted')), true)
-  assert.equal(shouldLoadAds('/guides/auction-bidding-strategies', 'accepted', mockStorage('essential')), true)
-  assert.equal(shouldLoadAds('/auction/ROOM1', 'accepted', mockStorage('accepted')), false)
-  assert.equal(shouldLoadAds('/login', 'accepted', mockStorage('accepted')), false)
-  assert.equal(shouldLoadAds('/demo', 'accepted', mockStorage('accepted')), false)
+test('shouldLoadAds lets Google CMP load on eligible public routes with no custom gate', () => {
+  assert.equal(shouldLoadAds('/'), true)
+  assert.equal(shouldLoadAds('/guides/auction-bidding-strategies'), true)
+  assert.equal(shouldLoadAds('/gallery'), true)
+  assert.equal(shouldLoadAds('/login'), false)
+  assert.equal(shouldLoadAds('/auction/ROOM1'), false)
+  assert.equal(shouldLoadAds('/reauction/ROOM1'), false)
+  assert.equal(shouldLoadAds('/demo'), false)
+  assert.equal(shouldLoadAds('/contact'), false)
+  assert.equal(shouldLoadAds('/privacy-policy'), false)
+  assert.equal(shouldLoadAds('/terms'), false)
+})
+
+test('shouldPauseAdRequests stays paused while TCF state is unknown and enforces route exclusions', () => {
+  // Always paused on ineligible routes regardless of TCF consent
+  assert.equal(shouldPauseAdRequests('/login', { gdprApplies: false, eventStatus: 'tcloaded' }), true)
+  assert.equal(shouldPauseAdRequests('/auction/ROOM1', { gdprApplies: true, eventStatus: 'useractioncomplete' }), true)
+  assert.equal(shouldPauseAdRequests('/contact', null), true)
+  assert.equal(shouldPauseAdRequests('/privacy-policy', null), true)
+  assert.equal(shouldPauseAdRequests('/terms', null), true)
+
+  // Fail-closed: NEVER bypass consent while TCF state is unknown on initial page load
+  assert.equal(shouldPauseAdRequests('/', null), true)
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: undefined, eventStatus: undefined }), true)
+
+  // Paused on eligible route while Google's EEA/UK/CH CMP dialog is actively open or pending
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'cmpuishown' }), true)
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'stub' }), true)
+
+  // Unpaused ONLY after TCF resolves or non-EEA no-CMP state is verified post-load
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: false, eventStatus: 'tcloaded' }), false)
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: false, eventStatus: 'no_cmp_detected' }), false)
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'tcloaded' }), false)
+  assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'useractioncomplete' }), false)
+})
+
+test('triggerGoogleCmpRevocation calls Google CMP revocation API safely without throwing', () => {
+  let directCalls = 0
+  const directWin = { googlefc: { showRevocationMessage: () => { directCalls++ } } }
+  assert.deepEqual(triggerGoogleCmpRevocation(directWin), { invoked: true, mode: 'direct' })
+  assert.equal(directCalls, 1)
+
+  const queue = []
+  const queuedWin = { googlefc: { callbackQueue: queue } }
+  assert.deepEqual(triggerGoogleCmpRevocation(queuedWin), { invoked: true, mode: 'queued' })
+  assert.equal(queue.length, 1)
+
+  assert.deepEqual(triggerGoogleCmpRevocation({}), { invoked: false, mode: 'unavailable' })
+  assert.deepEqual(triggerGoogleCmpRevocation(null), { invoked: false, mode: 'unavailable' })
 })

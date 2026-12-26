@@ -107,7 +107,7 @@ export default function PrivacyPage() {
               </a>.
             </p>
             <p className="mt-3">
-              Google AdSense scripts are <strong className="text-white">strictly restricted to eligible public editorial pages</strong> (such as Home, Guides, Rules, Help, Changelog, About, How It Works, and Gallery) and only load after you accept advertising cookies. Ads are <strong className="text-white">never displayed</strong> on login, setup, lobby, live auction bidding, re-auction, demo, squad export, or analysis screens.
+              Google AdSense scripts are <strong className="text-white">strictly restricted to eligible public editorial pages</strong> (such as Home, Guides, Rules, Help, Changelog, About, How It Works, and Gallery). Where required (including the EEA, UK, and Switzerland), consent choices (<em>Consent</em>, <em>Do not consent</em>, and <em>Manage options</em>) are managed through <strong className="text-white">Google&apos;s certified European regulations CMP</strong> using IAB TCF v2.2 signals. Ads are <strong className="text-white">never displayed</strong> on login, setup, lobby, live auction bidding, re-auction, demo, squad export, analysis, legal, or contact screens.
             </p>
             <div className="mt-3">
               <button
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
                 className="px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer"
                 style={{ background: 'linear-gradient(135deg, #F2A623, #FF8C1A)' }}
               >
-                Manage / Withdraw Cookie Consent
+                Manage / Withdraw Ad Consent
               </button>
             </div>
             <p className="mt-3">

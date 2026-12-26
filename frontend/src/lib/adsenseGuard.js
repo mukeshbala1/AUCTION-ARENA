@@ -1,9 +1,9 @@
 export const ADSENSE_CLIENT = 'ca-pub-3543205420609830'
 export const ADSENSE_SCRIPT_ID = 'aa-adsense-script'
-export const CONSENT_KEY = 'aa_cookie_consent'
+export const OPEN_COOKIE_SETTINGS_EVENT = 'aa:open-cookie-settings'
 
-// Strict allowlist: ONLY rich editorial/informational public pages may load AdSense.
-// Ads are NEVER loaded on login, setup, loading, empty, room-creation, lobby, live
+// Strict route-based allowlist: ONLY rich editorial/informational public pages may serve AdSense.
+// Ads are NEVER loaded or displayed on login, setup, loading, empty, room-creation, lobby, live
 // auction/re-auction bidding, results, export, admin, demo, or legal/contact pages.
 export function isAdEligiblePath(pathname = '/') {
   const clean = String(pathname || '/').replace(/\/+$/, '') || '/'
@@ -14,18 +14,60 @@ export function isAdEligiblePath(pathname = '/') {
   return false
 }
 
-export function hasAdConsent(storage) {
-  try {
-    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : null)
-    return store?.getItem(CONSENT_KEY) === 'accepted'
-  } catch {
-    return false
-  }
+// Option A + Google Default:
+// Allow AdSense + Google's certified European regulations CMP to load on eligible public routes
+// across all countries with NO custom pre-consent blocker or duplicate banner.
+export function shouldLoadAds(pathname) {
+  return isAdEligiblePath(pathname)
 }
 
-export function shouldLoadAds(pathname, consentState, storage) {
-  if (!isAdEligiblePath(pathname)) return false
-  if (consentState === 'essential' || consentState === 'withdrawn') return false
-  if (consentState === 'accepted') return true
-  return hasAdConsent(storage)
+// Strict fail-closed initial pause logic while TCF state is unknown:
+// - Ineligible route: ALWAYS pause ad requests (1).
+// - Unknown TCF state (null/undefined): pause (1) while waiting for __tcfapi or CMP resolution
+//   so we NEVER bypass consent before Google's CMP initializes.
+// - Active EEA/UK/CH CMP dialog (gdprApplies === true && eventStatus !== 'tcloaded' && !== 'useractioncomplete'):
+//   pause (1) until user makes a choice.
+// - Resolved state (gdprApplies === false, eventStatus === 'tcloaded' / 'useractioncomplete',
+//   or verified 'no_cmp_detected' after adsbygoogle.js loaded without __tcfapi/CMP dialog):
+//   unpause (0) so Google serves personalized, non-personalized, or limited ads natively
+//   according to consent signals, regional policies, and user choices.
+export function shouldPauseAdRequests(pathname, tcfState = null) {
+  if (!isAdEligiblePath(pathname)) return true
+  if (!tcfState) return true
+  if (tcfState.eventStatus === 'no_cmp_detected' && tcfState.gdprApplies === false) {
+    return false
+  }
+  if (tcfState.gdprApplies === false) {
+    return false
+  }
+  if (
+    tcfState.gdprApplies === true &&
+    (tcfState.eventStatus === 'tcloaded' || tcfState.eventStatus === 'useractioncomplete')
+  ) {
+    return false
+  }
+  return true
+}
+
+export function triggerGoogleCmpRevocation(win = typeof window !== 'undefined' ? window : null) {
+  if (!win) return { invoked: false, mode: 'unavailable' }
+  try {
+    if (win.googlefc && typeof win.googlefc.showRevocationMessage === 'function') {
+      win.googlefc.showRevocationMessage()
+      return { invoked: true, mode: 'direct' }
+    }
+    if (win.googlefc && Array.isArray(win.googlefc.callbackQueue)) {
+      let called = false
+      win.googlefc.callbackQueue.push(() => {
+        if (typeof win.googlefc?.showRevocationMessage === 'function') {
+          win.googlefc.showRevocationMessage()
+          called = true
+        }
+      })
+      return { invoked: true, mode: called ? 'direct' : 'queued' }
+    }
+  } catch {
+    return { invoked: false, mode: 'error' }
+  }
+  return { invoked: false, mode: 'unavailable' }
 }
