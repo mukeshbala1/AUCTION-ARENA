@@ -1,11 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ADSENSE_PUB_ID,
+  GOOGLEFC_SCRIPT_URL,
   isAdEligiblePath,
   shouldLoadAds,
   shouldPauseAdRequests,
   triggerGoogleCmpRevocation,
 } from '../lib/adsenseGuard.js'
+
+test('Funding Choices URL matches publisher ID', () => {
+  assert.equal(ADSENSE_PUB_ID, 'pub-3543205420609830')
+  assert.equal(GOOGLEFC_SCRIPT_URL, 'https://fundingchoicesmessages.google.com/i/pub-3543205420609830?ers=1')
+})
 
 test('isAdEligiblePath allows only approved public editorial pages', () => {
   const allowed = [
@@ -64,25 +71,24 @@ test('shouldLoadAds lets Google CMP load on eligible public routes with no custo
   assert.equal(shouldLoadAds('/terms'), false)
 })
 
-test('shouldPauseAdRequests stays paused while TCF state is unknown and enforces route exclusions', () => {
-  // Always paused on ineligible routes regardless of TCF consent
+test('shouldPauseAdRequests uses authoritative Google CMP / TCF signals with no timeout fallback', () => {
+  // Always paused on ineligible routes regardless of TCF or googlefcInactive
   assert.equal(shouldPauseAdRequests('/login', { gdprApplies: false, eventStatus: 'tcloaded' }), true)
-  assert.equal(shouldPauseAdRequests('/auction/ROOM1', { gdprApplies: true, eventStatus: 'useractioncomplete' }), true)
+  assert.equal(shouldPauseAdRequests('/auction/ROOM1', { googlefcInactive: true }), true)
   assert.equal(shouldPauseAdRequests('/contact', null), true)
   assert.equal(shouldPauseAdRequests('/privacy-policy', null), true)
   assert.equal(shouldPauseAdRequests('/terms', null), true)
 
-  // Fail-closed: NEVER bypass consent while TCF state is unknown on initial page load
+  // Fail-closed while state is unknown or CMP UI is open
   assert.equal(shouldPauseAdRequests('/', null), true)
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: undefined, eventStatus: undefined }), true)
-
-  // Paused on eligible route while Google's EEA/UK/CH CMP dialog is actively open or pending
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'cmpuishown' }), true)
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'stub' }), true)
+  assert.equal(shouldPauseAdRequests('/', { googlefcInactive: true, eventStatus: 'cmpuishown' }), true)
 
-  // Unpaused ONLY after TCF resolves or non-EEA no-CMP state is verified post-load
+  // Unpause ONLY on authoritative Google signals
+  assert.equal(shouldPauseAdRequests('/', { googlefcInactive: true }), false)
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: false, eventStatus: 'tcloaded' }), false)
-  assert.equal(shouldPauseAdRequests('/', { gdprApplies: false, eventStatus: 'no_cmp_detected' }), false)
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'tcloaded' }), false)
   assert.equal(shouldPauseAdRequests('/', { gdprApplies: true, eventStatus: 'useractioncomplete' }), false)
 })

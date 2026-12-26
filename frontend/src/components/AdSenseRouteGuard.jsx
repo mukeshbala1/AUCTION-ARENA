@@ -3,19 +3,26 @@ import { useLocation } from 'react-router-dom'
 import {
   ADSENSE_CLIENT,
   ADSENSE_SCRIPT_ID,
+  GOOGLEFC_SCRIPT_ID,
+  GOOGLEFC_SCRIPT_URL,
   isAdEligiblePath,
   shouldLoadAds,
   shouldPauseAdRequests,
 } from '../lib/adsenseGuard'
 
-export { ADSENSE_CLIENT, ADSENSE_SCRIPT_ID, isAdEligiblePath, shouldLoadAds, shouldPauseAdRequests }
+export {
+  ADSENSE_CLIENT,
+  ADSENSE_SCRIPT_ID,
+  GOOGLEFC_SCRIPT_ID,
+  GOOGLEFC_SCRIPT_URL,
+  isAdEligiblePath,
+  shouldLoadAds,
+  shouldPauseAdRequests,
+}
 
 // Strictly targets ad units/wrappers only — NEVER Google CMP UI (.fc-consent-root, googlefc iframes).
 const AD_NODE_SELECTOR =
   'ins.adsbygoogle, .google-auto-placed, iframe[id^="aswift_"], div[id^="google_ads_iframe_"]'
-
-const CMP_UI_SELECTOR = '.fc-consent-root, .fc-dialog-container, iframe[name^="googlefc"]'
-const NO_CMP_CHECK_DELAY_MS = 2500
 
 function purgeAdElements() {
   if (typeof document === 'undefined') return
@@ -26,14 +33,38 @@ function purgeAdElements() {
   })
 }
 
+// Official Google Funding Choices / Privacy & messaging presence signal iframe.
+// Eliminates Google's "adsense_fc_has_namespace_but_no_iframes" condition.
+function ensureGooglefcPresentFrame() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  if (window.frames?.googlefcPresent || document.querySelector('iframe[name="googlefcPresent"]')) {
+    return
+  }
+  const append = () => {
+    if (!document.body) {
+      setTimeout(append, 10)
+      return
+    }
+    if (document.querySelector('iframe[name="googlefcPresent"]')) return
+    const iframe = document.createElement('iframe')
+    iframe.name = 'googlefcPresent'
+    iframe.style.cssText =
+      'display:none;width:0;height:0;border:none;z-index:-1000;left:-1000px;top:-1000px;'
+    document.body.appendChild(iframe)
+  }
+  append()
+}
+
 export default function AdSenseRouteGuard() {
   const { pathname } = useLocation()
-  const [tcfState, setTcfState] = useState(null)
-  const [scriptLoaded, setScriptLoaded] = useState(false)
+  const [consentState, setConsentState] = useState(null)
+  const eligible = shouldLoadAds(pathname)
 
-  // Listen to Google CMP / IAB TCF v2.2 consent updates when __tcfapi is available.
+  // Attach authoritative Google CMP listeners (Funding Choices + IAB TCF v2.2)
+  // ONLY on eligible public routes so excluded pages never initialize Google CMP namespaces.
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (!eligible || typeof window === 'undefined' || typeof document === 'undefined') return
+
     let active = true
     let registered = false
     let listenerId = null
@@ -41,14 +72,15 @@ export default function AdSenseRouteGuard() {
     const onTcfEvent = (tcData, success) => {
       if (!active || !success || !tcData) return
       if (tcData.listenerId !== undefined) listenerId = tcData.listenerId
-      setTcfState({
+      setConsentState((prev) => ({
+        ...prev,
         gdprApplies: tcData.gdprApplies,
         eventStatus: tcData.eventStatus,
         tcString: Boolean(tcData.tcString),
-      })
+      }))
     }
 
-    const attach = () => {
+    const attachTcf = () => {
       if (registered || typeof window.__tcfapi !== 'function') return
       try {
         window.__tcfapi('addEventListener', 2, onTcfEvent)
@@ -56,54 +88,53 @@ export default function AdSenseRouteGuard() {
       } catch {}
     }
 
-    attach()
-    // Google's certified CMP registers __tcfapi asynchronously via googlefc.
+    const checkGooglefcInactive = () => {
+      if (!active) return
+      const inactive = Boolean(
+        window.frames?.googlefcInactive || document.querySelector('iframe[name="googlefcInactive"]')
+      )
+      if (inactive) {
+        setConsentState((prev) => (prev?.googlefcInactive ? prev : { ...prev, googlefcInactive: true }))
+      }
+    }
+
+    ensureGooglefcPresentFrame()
     window.googlefc = window.googlefc || {}
     window.googlefc.callbackQueue = window.googlefc.callbackQueue || []
     try {
       window.googlefc.callbackQueue.push({
-        CONSENT_API_READY: () => attach(),
-        CONSENT_DATA_READY: () => attach(),
+        CONSENT_API_READY: () => attachTcf(),
+        CONSENT_DATA_READY: () => {
+          attachTcf()
+          checkGooglefcInactive()
+        },
       })
     } catch {}
 
-    const retry = setTimeout(attach, 1000)
+    attachTcf()
+    checkGooglefcInactive()
+
+    // Observe Google's own Funding Choices iframe signals (no timeout-based region guessing!).
+    const fcObserver = new MutationObserver(() => {
+      attachTcf()
+      checkGooglefcInactive()
+    })
+    fcObserver.observe(document.documentElement, { childList: true, subtree: true })
 
     return () => {
       active = false
-      clearTimeout(retry)
+      fcObserver.disconnect()
       if (registered && listenerId !== null && typeof window.__tcfapi === 'function') {
         try {
           window.__tcfapi('removeEventListener', 2, () => {}, listenerId)
         } catch {}
       }
     }
-  }, [])
+  }, [eligible])
 
-  // After adsbygoogle.js loads on an eligible route, wait briefly for Google CMP / __tcfapi.
-  // Only if __tcfapi is absent AND no CMP UI is rendered do we classify the session as non-EEA
-  // (no_cmp_detected) so countries outside EEA/UK/CH receive normal Google ad coverage.
+  // Manage Funding Choices script, AdSense script, and strict route-based exclusions.
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (!shouldLoadAds(pathname) || !scriptLoaded || tcfState !== null) return
-
-    const timer = setTimeout(() => {
-      const hasTcf = typeof window.__tcfapi === 'function'
-      const hasCmpUi = Boolean(document.querySelector(CMP_UI_SELECTOR))
-      if (!hasTcf && !hasCmpUi) {
-        setTcfState((prev) =>
-          prev === null ? { gdprApplies: false, eventStatus: 'no_cmp_detected', tcString: false } : prev
-        )
-      }
-    }, NO_CMP_CHECK_DELAY_MS)
-
-    return () => clearTimeout(timer)
-  }, [pathname, scriptLoaded, tcfState])
-
-  // Manage AdSense script injection and strict route-based exclusions.
-  useEffect(() => {
-    const eligible = shouldLoadAds(pathname)
-    const paused = shouldPauseAdRequests(pathname, tcfState)
+    const paused = shouldPauseAdRequests(pathname, consentState)
 
     if (typeof window !== 'undefined') {
       window.adsbygoogle = window.adsbygoogle || []
@@ -121,24 +152,26 @@ export default function AdSenseRouteGuard() {
       return () => observer.disconnect()
     }
 
-    // Load adsbygoogle.js once on eligible public routes (starting with pauseAdRequests = 1
-    // until TCF consent state resolves) so Google's certified CMP initializes natively first.
-    const existing = document.getElementById(ADSENSE_SCRIPT_ID)
-    if (existing) {
-      if (existing.dataset.loaded === 'true') setScriptLoaded(true)
-      return
+    // 1. Ensure Google's official Funding Choices presence iframe + script load first.
+    ensureGooglefcPresentFrame()
+    if (!document.getElementById(GOOGLEFC_SCRIPT_ID)) {
+      const fcScript = document.createElement('script')
+      fcScript.id = GOOGLEFC_SCRIPT_ID
+      fcScript.async = true
+      fcScript.src = GOOGLEFC_SCRIPT_URL
+      document.head.appendChild(fcScript)
     }
-    const script = document.createElement('script')
-    script.id = ADSENSE_SCRIPT_ID
-    script.async = true
-    script.crossOrigin = 'anonymous'
-    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`
-    script.addEventListener('load', () => {
-      script.dataset.loaded = 'true'
-      setScriptLoaded(true)
-    })
-    document.head.appendChild(script)
-  }, [pathname, tcfState])
+
+    // 2. Load AdSense script once on eligible public routes (starts paused until Google CMP resolves).
+    if (!document.getElementById(ADSENSE_SCRIPT_ID)) {
+      const script = document.createElement('script')
+      script.id = ADSENSE_SCRIPT_ID
+      script.async = true
+      script.crossOrigin = 'anonymous'
+      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`
+      document.head.appendChild(script)
+    }
+  }, [pathname, eligible, consentState])
 
   return null
 }

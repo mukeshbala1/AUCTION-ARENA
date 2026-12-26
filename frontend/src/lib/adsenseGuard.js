@@ -1,5 +1,8 @@
 export const ADSENSE_CLIENT = 'ca-pub-3543205420609830'
+export const ADSENSE_PUB_ID = ADSENSE_CLIENT.replace(/^ca-/, '')
 export const ADSENSE_SCRIPT_ID = 'aa-adsense-script'
+export const GOOGLEFC_SCRIPT_ID = 'aa-googlefc-script'
+export const GOOGLEFC_SCRIPT_URL = `https://fundingchoicesmessages.google.com/i/${ADSENSE_PUB_ID}?ers=1`
 export const OPEN_COOKIE_SETTINGS_EVENT = 'aa:open-cookie-settings'
 
 // Strict route-based allowlist: ONLY rich editorial/informational public pages may serve AdSense.
@@ -15,37 +18,41 @@ export function isAdEligiblePath(pathname = '/') {
 }
 
 // Option A + Google Default:
-// Allow AdSense + Google's certified European regulations CMP to load on eligible public routes
-// across all countries with NO custom pre-consent blocker or duplicate banner.
+// Allow AdSense + Google's official certified European regulations CMP (Funding Choices)
+// to load on eligible public routes across all countries with NO custom pre-consent blocker.
 export function shouldLoadAds(pathname) {
   return isAdEligiblePath(pathname)
 }
 
-// Strict fail-closed initial pause logic while TCF state is unknown:
+// Strict authoritative pause logic (ZERO timeout-based region guessing):
 // - Ineligible route: ALWAYS pause ad requests (1).
-// - Unknown TCF state (null/undefined): pause (1) while waiting for __tcfapi or CMP resolution
-//   so we NEVER bypass consent before Google's CMP initializes.
-// - Active EEA/UK/CH CMP dialog (gdprApplies === true && eventStatus !== 'tcloaded' && !== 'useractioncomplete'):
-//   pause (1) until user makes a choice.
-// - Resolved state (gdprApplies === false, eventStatus === 'tcloaded' / 'useractioncomplete',
-//   or verified 'no_cmp_detected' after adsbygoogle.js loaded without __tcfapi/CMP dialog):
-//   unpause (0) so Google serves personalized, non-personalized, or limited ads natively
-//   according to consent signals, regional policies, and user choices.
-export function shouldPauseAdRequests(pathname, tcfState = null) {
+// - Unknown state (null/undefined): pause (1) until Google's CMP / TCF v2.2 resolves.
+// - Active EEA/UK/CH CMP dialog (gdprApplies === true && eventStatus not resolved): pause (1).
+// - Authoritative resolution ONLY:
+//   1. __tcfapi reports gdprApplies === false
+//   2. __tcfapi reports gdprApplies === true with eventStatus 'tcloaded' or 'useractioncomplete'
+//   3. Google's Funding Choices script itself appends the 'googlefcInactive' iframe
+//      (signaling Google determined the European regulations message does not apply here)
+//      and no TCF dialog is open.
+export function shouldPauseAdRequests(pathname, consentState = null) {
   if (!isAdEligiblePath(pathname)) return true
-  if (!tcfState) return true
-  if (tcfState.eventStatus === 'no_cmp_detected' && tcfState.gdprApplies === false) {
+  if (!consentState) return true
+
+  if (consentState.gdprApplies === true) {
+    if (consentState.eventStatus === 'tcloaded' || consentState.eventStatus === 'useractioncomplete') {
+      return false
+    }
+    return true
+  }
+
+  if (consentState.gdprApplies === false) {
     return false
   }
-  if (tcfState.gdprApplies === false) {
+
+  if (consentState.googlefcInactive === true && consentState.eventStatus !== 'cmpuishown') {
     return false
   }
-  if (
-    tcfState.gdprApplies === true &&
-    (tcfState.eventStatus === 'tcloaded' || tcfState.eventStatus === 'useractioncomplete')
-  ) {
-    return false
-  }
+
   return true
 }
 
