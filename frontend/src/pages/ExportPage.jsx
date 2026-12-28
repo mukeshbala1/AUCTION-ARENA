@@ -117,7 +117,7 @@ export default function ExportPage() {
             {mySquad&&<div className="flex flex-wrap gap-1.5 mb-4"><span className="text-[10px] px-2 py-0.5 rounded font-bold" style={{background:'rgba(242,166,35,0.1)',color:'#F2A623',border:'0.5px solid rgba(242,166,35,0.2)'}}>{mySquad.team_name}</span><span className="text-[10px] px-2 py-0.5 rounded font-bold" style={{background:'rgba(242,166,35,0.08)',color:'#F2A623',border:'0.5px solid rgba(242,166,35,0.15)'}}>{mySquad.squad_count} players</span></div>}
             {!mySquad && <div className="text-xs text-muted mb-4">No team is linked to this logged-in account in room <span className="font-mono text-white">{code?.toUpperCase()}</span>.</div>}
             <div className="text-muted text-xs mb-4">📄 1 sheet · .xlsx format</div>
-            <button onClick={dlMine} disabled={!mySquad} className="btn-gold w-full justify-center text-sm">{mySquad ? '⬇ Download My Team' : 'No Team Found'}</button>
+            <button onClick={dlMine} disabled={!mySquad} className="arena-action w-full justify-center text-sm">{mySquad ? '⬇ Download My Team' : 'No Team Found'}</button>
           </div>
 
           {/* CSV */}

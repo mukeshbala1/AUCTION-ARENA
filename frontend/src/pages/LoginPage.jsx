@@ -61,10 +61,10 @@ export default function LoginPage() {
   const TICKER = ['🔨 Virat Kohli → ₹21 Cr · IPL','🔨 MS Dhoni → ₹18 Cr · Legends','🔨 Kylian Mbappé → €120M · Football','🔨 Jasprit Bumrah → ₹18 Cr · IPL','🔨 AB de Villiers → ₹16.5 Cr · Legends','🔨 Rashid Khan → ₹8.5 Cr · IPL']
 
   return (
-    <div className="min-h-screen bg-bg flex relative">
+    <div className="login-viewport bg-bg flex relative">
 
       {/* LEFT PANEL */}
-      <div className="hidden lg:flex flex-col justify-between flex-1 p-12 relative overflow-hidden" style={{borderRight:'0.5px solid rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.2)'}}>
+      <div className="login-art hidden lg:flex flex-col justify-between flex-1 p-12 relative overflow-hidden" style={{borderRight:'0.5px solid rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.2)'}}>
         <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(ellipse at 80% 20%,rgba(255,90,0,0.07),transparent 60%)'}}/>
         <Link to="/" className="font-bebas text-2xl tracking-[4px] text-[#FF5A00] no-underline relative z-10">AUCTION<span className="text-white"> ARENA</span></Link>
         <div className="relative z-10">
@@ -102,8 +102,8 @@ export default function LoginPage() {
       </div>
 
       {/* RIGHT PANEL - EXACT ORIGINAL LAYOUT WITH EMBER FIRE COLOR */}
-      <div className="flex-1 flex items-center justify-center p-8 relative z-10">
-        <div className="w-full max-w-md anim-1">
+      <div className="login-form min-w-0 flex-1 flex flex-col overflow-y-auto p-4 sm:p-8 relative z-10">
+        <div className="w-full max-w-md m-auto shrink-0 anim-1">
           <div className="text-xs tracking-[3px] uppercase text-[#FF5A00] mb-6 flex items-center gap-3">
             Welcome Back<div className="flex-1 h-px" style={{background:'rgba(255,90,0,0.2)'}}/>
           </div>
@@ -131,7 +131,7 @@ export default function LoginPage() {
           <div className="flex gap-2">
             <input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} maxLength={6}
                    onKeyDown={e=>e.key==='Enter'&&code.length===6&&navigate(`/join?code=${code}`)}
-                   className="aa-input flex-1 text-center font-mono text-xl tracking-[6px] uppercase" placeholder="AX94KL"/>
+                   className="aa-input min-w-0 flex-1 text-center font-mono text-xl tracking-[6px] uppercase" placeholder="AX94KL"/>
             
             <button onClick={()=>code.length===6&&navigate(`/join?code=${code}`)} 
                     className="flex items-center justify-center rounded-xl font-bold transition-all hover:-translate-y-0.5 active:scale-95" 

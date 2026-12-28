@@ -1,3 +1,4 @@
+import { useStore } from '../store'
 import { createClient } from '@supabase/supabase-js'
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -24,7 +25,20 @@ function hasAuthHashParams() {
 export const signInWithGoogle = () =>
   supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:`${window.location.origin}/auth/callback` } })
 
-export const signOut = () => supabase.auth.signOut()
+export async function signOut() {
+  if (useStore.getState().loggingOut) return
+  useStore.setState({ loggingOut: true })
+  try {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+    // Start a clean document so fullscreen and ad overlays cannot survive logout.
+    const production = ['auctionarena.org', 'www.auctionarena.org'].includes(window.location.hostname)
+    window.location.replace(production ? 'https://www.auctionarena.org/' : '/')
+  } catch (error) {
+    useStore.setState({ loggingOut: false })
+    throw error
+  }
+}
 
 export async function getAccessToken() {
   const { data: { session }, error } = await supabase.auth.getSession()

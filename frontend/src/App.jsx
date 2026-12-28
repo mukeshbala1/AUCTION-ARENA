@@ -45,9 +45,10 @@ function PageLoader() {
   )
 }
 
-function Guard({ children }) {
+function Guard({ children, scrollable = false }) {
+  const { pathname } = useLocation()
   const [ready, setReady] = useState(false)
-  const { user, setUser, setProfile } = useStore()
+  const { user, setUser, setProfile, loggingOut } = useStore()
 
   useEffect(() => {
     let mounted = true
@@ -98,8 +99,12 @@ function Guard({ children }) {
     }
   }, [])
 
-  if (!ready) return <PageLoader />
+  // SIGNED_OUT can arrive before the initiating signOut promise resolves.
+  if (!ready || (!user && loggingOut)) return <PageLoader />
   if (!user) return <Navigate to="/login" replace />
+  // A fullscreen view can leave document scrolling unavailable. Give long
+  // screens a fresh viewport on navigation. Game panels own their scroll.
+  if (scrollable) return <div key={pathname} className="arena-scroll">{children}</div>
   return children
 }
 
@@ -167,18 +172,18 @@ export default function App() {
         <Route path="/help"                element={<HelpCenterPage />} />
         <Route path="/changelog"           element={<ChangelogPage />} />
         <Route path="/demo"                element={<GuestDemoPage />} />
-        <Route path="/setup"               element={<Guard><SetupPage /></Guard>} />
+        <Route path="/setup"               element={<Guard scrollable><SetupPage /></Guard>} />
         <Route path="/dashboard"           element={<Guard><DashboardPage /></Guard>} />
-        <Route path="/create-room"         element={<Guard><CreateRoomPage /></Guard>} />
-        <Route path="/join"                element={<Guard><JoinRoomPage /></Guard>} />
-        <Route path="/lobby/:code"         element={<Guard><LobbyPage /></Guard>} />
+        <Route path="/create-room"         element={<Guard scrollable><CreateRoomPage /></Guard>} />
+        <Route path="/join"                element={<Guard scrollable><JoinRoomPage /></Guard>} />
+        <Route path="/lobby/:code"         element={<Guard scrollable><LobbyPage /></Guard>} />
         <Route path="/auction/:code"       element={<Guard><AuctionPage /></Guard>} />
         <Route path="/reauction/:code"     element={<Guard><ReAuctionPage /></Guard>} />
-        <Route path="/unsold/:code"        element={<Guard><UnsoldPage /></Guard>} />
-        <Route path="/admin"               element={<Guard><AdminPage /></Guard>} />
-        <Route path="/squads/:code"        element={<Guard><SquadsPage /></Guard>} />
-        <Route path="/export/:code"        element={<Guard><ExportPage /></Guard>} />
-        <Route path="/analysis/:code"      element={<Guard><AnalysisPage /></Guard>} />
+        <Route path="/unsold/:code"        element={<Guard scrollable><UnsoldPage /></Guard>} />
+        <Route path="/admin"               element={<Guard scrollable><AdminPage /></Guard>} />
+        <Route path="/squads/:code"        element={<Guard scrollable><SquadsPage /></Guard>} />
+        <Route path="/export/:code"        element={<Guard scrollable><ExportPage /></Guard>} />
+        <Route path="/analysis/:code"      element={<Guard scrollable><AnalysisPage /></Guard>} />
         {ChristmasPreviewPage && (
           <Route path="/christmas-preview" element={<ChristmasPreviewPage />} />
         )}

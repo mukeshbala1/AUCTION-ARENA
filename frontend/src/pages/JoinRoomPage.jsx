@@ -117,7 +117,7 @@ export default function JoinRoomPage() {
                    onChange={handleInput} onKeyDown={e=>e.key==='Enter'&&findRoom()}
                    value={digits.join('')} style={{caretColor:'transparent'}} autoComplete="off"/>
           </div>
-          <button onClick={findRoom} disabled={code.length!==6||loading} className="btn-gold w-full justify-center">
+          <button onClick={findRoom} disabled={code.length!==6||loading} className="arena-action w-full justify-center">
             {loading?'Searching…':'Find Room →'}
           </button>
           {error && <p className="text-red-400 text-xs mt-3 text-center">{error}</p>}
@@ -181,7 +181,7 @@ export default function JoinRoomPage() {
                   const isPaused = room.status === 'paused';
                   const isUnsoldSelect = room.status === 'unsold_selection';
                   return (
-                    <button onClick={joinRoom} disabled={loading} className="btn-gold w-full justify-center">
+                    <button onClick={joinRoom} disabled={loading} className="arena-action w-full justify-center">
                       {loading ? 'Joining…' : isWaiting ? 'Join Room & Enter Lobby →' : isUnsoldSelect ? 'Enter Unsold Round →' : isPaused ? 'Rejoin Paused Auction →' : 'Rejoin Auction →'}
                     </button>
                   )

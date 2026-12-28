@@ -14,7 +14,7 @@ export default function ChristmasLoginView({
   if (isDay) {
     return (
       <div
-        className="min-h-screen lg:h-screen lg:overflow-hidden w-full relative flex flex-col"
+        className="login-viewport w-full relative flex flex-col"
         style={{
           background:
             'radial-gradient(ellipse at 14% 12%, rgba(209, 232, 252, 0.72), transparent 46%), radial-gradient(ellipse at 86% 10%, rgba(254, 229, 234, 0.62), transparent 44%), linear-gradient(180deg, #ffffff 0%, #f1f7fd 58%, #eef6f2 100%)',
@@ -22,14 +22,14 @@ export default function ChristmasLoginView({
         }}
       >
         {/* Top festive brand bar */}
-        <header className="relative z-20 flex-shrink-0 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between">
+        <header className="relative z-20 flex-shrink-0 w-full max-w-7xl mx-auto px-3 sm:px-10 pt-6 pb-2 flex items-center justify-between">
           <Link to="/" className="font-bebas text-2xl sm:text-3xl tracking-[4px] no-underline inline-flex items-center" style={{ color: '#C41E3A' }}>
             <ChristmasLogoAccent />
             <span>AUCTION</span>
             <span style={{ color: '#0F6B46' }}>&nbsp;ARENA</span>
           </Link>
           <span
-            className="text-[10px] sm:text-xs font-bold uppercase tracking-[2px] px-3 py-1 rounded-full"
+            className="hidden sm:inline-block text-[10px] sm:text-xs font-bold uppercase tracking-[2px] px-3 py-1 rounded-full"
             style={{
               background: 'rgba(15, 107, 70, 0.09)',
               color: '#0F6B46',
@@ -41,9 +41,9 @@ export default function ChristmasLoginView({
         </header>
 
         {/* Main 2-column snowy editorial composition — fits cleanly in viewport */}
-        <main className="relative z-20 flex-1 min-h-0 w-full max-w-7xl mx-auto px-6 sm:px-10 py-3 lg:py-4 grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-6 lg:gap-10 items-center">
+        <main className="relative z-20 flex-1 min-h-0 overflow-y-auto w-full max-w-7xl mx-auto px-3 sm:px-10 py-3 lg:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] gap-6 lg:gap-10 items-center">
           {/* LEFT ILLUSTRATED SANTA + CHRISTMAS TREE + GIFTS */}
-          <div className="flex flex-col items-center lg:items-start text-center lg:text-left order-2 lg:order-1 min-h-0">
+          <div className="login-art hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left order-2 lg:order-1 min-h-0">
             <div
               className="xmas-script leading-none mb-1.5"
               style={{ fontSize: 'clamp(2.6rem, 4.6vw, 4.1rem)', color: '#C41E3A' }}
@@ -65,9 +65,9 @@ export default function ChristmasLoginView({
           </div>
 
           {/* RIGHT LOGIN CARD (ZERO overlap, crystal-clear contrast) */}
-          <div className="w-full max-w-md mx-auto order-1 lg:order-2">
+          <div className="login-form min-w-0 w-full max-w-md mx-auto order-1 lg:order-2">
             <div
-              className="rounded-3xl p-6 sm:p-8 relative overflow-hidden"
+              className="rounded-3xl p-4 sm:p-8 relative overflow-hidden"
               style={{
                 background: 'rgba(255, 255, 255, 0.94)',
                 border: '1px solid rgba(15, 107, 70, 0.18)',
@@ -124,7 +124,7 @@ export default function ChristmasLoginView({
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   maxLength={6}
                   onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && onJoinCode()}
-                  className="aa-input flex-1 text-center font-mono text-xl tracking-[6px] uppercase"
+                  className="aa-input min-w-0 flex-1 text-center font-mono text-xl tracking-[6px] uppercase"
                   placeholder="AX94KL"
                 />
                 <button
@@ -160,7 +160,7 @@ export default function ChristmasLoginView({
   // ── NIGHT LOGIN PAGE: Cinematic Midnight Navy Winter Landscape ────────────
   return (
     <div
-      className="min-h-screen lg:h-screen lg:overflow-hidden w-full relative flex flex-col"
+      className="login-viewport w-full relative flex flex-col"
       style={{ background: '#050f24', color: '#F4F7FF' }}
     >
       {/* Full-bleed moonlit winter landscape background */}
@@ -180,14 +180,14 @@ export default function ChristmasLoginView({
       />
 
       {/* Header */}
-      <header className="relative z-20 flex-shrink-0 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between">
+      <header className="relative z-20 flex-shrink-0 w-full max-w-7xl mx-auto px-3 sm:px-10 pt-6 pb-2 flex items-center justify-between">
         <Link to="/" className="font-bebas text-2xl sm:text-3xl tracking-[4px] no-underline inline-flex items-center" style={{ color: '#F5C451' }}>
           <ChristmasLogoAccent />
           <span>AUCTION</span>
           <span className="text-white">&nbsp;ARENA</span>
         </Link>
         <span
-          className="text-[10px] sm:text-xs font-bold uppercase tracking-[2px] px-3 py-1 rounded-full"
+          className="hidden sm:inline-block text-[10px] sm:text-xs font-bold uppercase tracking-[2px] px-3 py-1 rounded-full"
           style={{
             background: 'rgba(245, 196, 81, 0.14)',
             color: '#FFE08A',
@@ -199,9 +199,9 @@ export default function ChristmasLoginView({
       </header>
 
       {/* Main 2-column cinematic composition */}
-      <main className="relative z-20 flex-1 min-h-0 w-full max-w-7xl mx-auto px-6 sm:px-10 py-3 lg:py-4 grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-6 lg:gap-10 items-center">
+      <main className="relative z-20 flex-1 min-h-0 overflow-y-auto w-full max-w-7xl mx-auto px-3 sm:px-10 py-3 lg:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] gap-6 lg:gap-10 items-center">
         {/* LEFT MERRY CHRISTMAS SCRIPT + SANTA & REINDEER ILLUSTRATION */}
-        <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
+        <div className="login-art hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left">
           <div
             className="xmas-script leading-[0.95] mb-3"
             style={{
@@ -227,9 +227,9 @@ export default function ChristmasLoginView({
         </div>
 
         {/* RIGHT FROSTED MIDNIGHT LOGIN CARD */}
-        <div className="w-full max-w-md mx-auto">
+        <div className="login-form min-w-0 w-full max-w-md mx-auto">
           <div
-            className="rounded-3xl p-6 sm:p-8 relative overflow-hidden"
+            className="rounded-3xl p-4 sm:p-8 relative overflow-hidden"
             style={{
               background: 'rgba(7, 20, 44, 0.78)',
               border: '1px solid rgba(245, 196, 81, 0.28)',
@@ -285,7 +285,7 @@ export default function ChristmasLoginView({
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 maxLength={6}
                 onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && onJoinCode()}
-                className="aa-input flex-1 text-center font-mono text-xl tracking-[6px] uppercase"
+                className="aa-input min-w-0 flex-1 text-center font-mono text-xl tracking-[6px] uppercase"
                 placeholder="AX94KL"
               />
               <button

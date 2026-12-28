@@ -18,7 +18,8 @@ const WEB3FORMS_ACCESS_KEY = '5a7d81b6-3b40-470d-bf3c-8b4e3be462f3'
 const DONATION_SUPPORT_URL = 'https://rzp.io/rzp/wPL9hBPr'
 
 export default function DashboardPage() {
-  const { user, profile, setProfile } = useStore()
+  const { user, profile, setProfile, loggingOut } = useStore()
+  const [logoutError, setLogoutError] = useState(false)
   const navigate = useNavigate()
   const christmas = useChristmasTheme()
   const [searchParams] = useSearchParams()
@@ -49,8 +50,12 @@ export default function DashboardPage() {
   const [showFeedbackThankYou, setShowFeedbackThankYou] = useState(false)
 
   const handleLogout = async () => {
-    await signOut();
-    navigate('/');
+    setLogoutError(false)
+    try {
+      await signOut()
+    } catch {
+      setLogoutError(true)
+    }
   };
 
   useEffect(() => {
@@ -267,10 +272,15 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
-          <button onClick={handleLogout} className="text-[11px] sm:text-xs text-muted hover:text-crimson transition-colors px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg whitespace-nowrap" style={{border:'0.5px solid rgba(255,255,255,0.07)'}}>Logout</button>
+          <button disabled={loggingOut} onClick={handleLogout} className="text-[11px] sm:text-xs text-muted hover:text-crimson transition-colors px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg whitespace-nowrap" style={{border:'0.5px solid rgba(255,255,255,0.07)'}}>{loggingOut ? 'Signing out…' : 'Logout'}</button>
         </div>
       </nav>
 
+      {logoutError && (
+        <div role="alert" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-red-900 text-white px-4 py-2 rounded-lg">
+          Logout failed. Please try again.
+        </div>
+      )}
       {/* MAIN CONTENT AREA */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-20 sm:pt-24 pb-10 sm:pb-12 flex-1">
         {/* GREETING */}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, signOut } from '../lib/supabase'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 
@@ -27,20 +27,24 @@ export default function SetupPage() {
   // ✅ YEH FUNCTION ADD KIYA HAI - Taki redirect loop na bane
   const handleLogout = async () => {
     setLoading(true)
-    await supabase.auth.signOut() // Background session khatam karo
-    navigate('/') // Shanti se Landing Page par bhejo
+    try {
+      await signOut()
+    } catch {
+      setLoading(false)
+      setErr('Logout failed. Please try again.')
+    }
   }
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col items-center justify-center px-6 py-12 relative">
+    <div className="min-h-screen bg-bg flex flex-col items-center justify-center px-6 pt-20 pb-12 relative">
       
       {/* Progress */}
       <div className="fixed top-0 left-0 right-0 h-1 z-50" style={{background:'rgba(255,255,255,0.05)'}}>
         <div className="h-full transition-all duration-500" style={{width:valid?'75%':'35%',background:'linear-gradient(90deg,#BA7517,#F2A623)'}}/>
       </div>
       {/* Nav */}
-      <nav className="fixed top-1 left-0 right-0 z-40 px-8 py-3 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-xl tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+      <nav className="fixed top-1 left-0 right-0 z-40 px-3 sm:px-8 py-3 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
+        <span className="font-bebas text-base sm:text-xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-2">
           {['Login','Setup','Done'].map((s,i)=>(
             <div key={s} className="flex items-center gap-1.5">
@@ -48,13 +52,13 @@ export default function SetupPage() {
                    style={{background:i===0?'#F2A623':i===1?'rgba(242,166,35,0.15)':'rgba(255,255,255,0.05)',color:i===0?'#07070e':i===1?'#F2A623':'#7A7870',border:i===1?'0.5px solid #F2A623':'none'}}>
                 {i===0?'✓':i+1}
               </div>
-              {i<2&&<div className="w-6 h-px" style={{background:'rgba(255,255,255,0.1)'}}/>}
+              {i<2&&<div className="w-2 sm:w-6 h-px" style={{background:'rgba(255,255,255,0.1)'}}/>}
             </div>
           ))}
         </div>
       </nav>
 
-      <div className="relative z-10 w-full max-w-lg mt-16">
+      <div className="relative z-10 w-full max-w-lg mt-6">
         
         {/* ✅ BACK BUTTON ADD KIYA HAI */}
         <button 
@@ -72,7 +76,7 @@ export default function SetupPage() {
         {/* Avatar grid */}
         <div className="mb-6 anim-3">
           <label className="text-xs tracking-[2px] uppercase text-muted block mb-3">Choose Avatar</label>
-          <div className="grid grid-cols-10 gap-2">
+          <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
             {AVATARS.map(a=>(
               <button key={a} onClick={()=>setAv(a)} className="aspect-square rounded-full flex items-center justify-center text-xl transition-all hover:scale-110"
                       style={{border:a===av?'2px solid #F2A623':'1.5px solid rgba(255,255,255,0.07)',background:a===av?'rgba(242,166,35,0.12)':'rgba(255,255,255,0.03)',boxShadow:a===av?'0 0 18px rgba(242,166,35,0.3)':'none'}}>
@@ -112,7 +116,7 @@ export default function SetupPage() {
           <span style={{color:'#6DCFA0',fontWeight:600}}>Pro tip:</span> "Thunder Kings" strikes fear. "Nice Guys FC" does not win auctions. 😄
         </div>
         {err && <p className="text-red-400 text-sm mt-3">{err}</p>}
-        <button onClick={submit} disabled={!valid||loading} className="btn-gold w-full mt-6 justify-center anim-5">
+        <button onClick={submit} disabled={!valid||loading} className="arena-action w-full mt-6 justify-center anim-5">
           {loading?'Saving…':'Enter the Arena →'}
         </button>
       </div>

@@ -233,3 +233,58 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
 }
 @media (min-width: 1250px) { .auction-banner-unit { width: 468px; height: 60px; } }
 @media (min-width: 1510px) { .auction-banner-unit { width: 728px; height: 90px; } }
+
+.arena-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: .75rem 1rem;
+  border: 2px solid #b45309;
+  border-radius: .875rem;
+  background: linear-gradient(115deg, #ffd475, #f5a524);
+  color: #291802;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 #fff8, 0 4px 12px #b4530926;
+  transition: border-color .15s, box-shadow .15s;
+}
+.arena-action:enabled:hover { border-color: #92400e; box-shadow: 0 5px 16px #b4530940; }
+.arena-action:enabled:active { box-shadow: inset 0 2px 5px #713f1233; }
+.arena-action:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.arena-action:disabled { opacity: .58; cursor: not-allowed; box-shadow: none; }
+
+@media screen {
+  .arena-scroll, .login-viewport {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .arena-scroll {
+    overflow-y: auto;
+    scroll-padding-top: 5rem;
+  }
+  .arena-scroll > .min-h-screen { min-height: 100%; }
+  .login-viewport main { grid-template-rows: minmax(min-content, 1fr); }
+  .login-viewport .aa-input { min-width: 0; }
+}
+@media (max-height: 740px) {
+  .login-art img { max-height: 30vh; }
+  .login-art .space-y-2 { display: none; }
+  .login-viewport header { padding-top: .5rem; }
+  .login-form .aa-input { padding-inline: .4rem; letter-spacing: 2px; }
+}
+@media (max-width: 420px) {
+  .login-form .aa-input { padding-inline: .4rem; letter-spacing: 2px; }
+}
+/* Compact landscape layout. Keep the form reachable under zoom or a keyboard. */
+@media (max-height: 500px) {
+  .login-viewport header, .login-art { display: none; }
+  .login-viewport main { grid-template-columns: minmax(0, 1fr); padding-block: .4rem; }
+  .login-form { padding-block: .4rem; }
+  .login-form .rounded-3xl { padding-block: .75rem; }
+  .login-form h1, .login-form h2 { font-size: 1.75rem; }
+  .login-form h2 br { display: none; }
+  .login-form h2 span { margin-left: .25em; }
+  .login-form :is(.mb-6, .mb-8, .mb-3, .mb-2) { margin-bottom: .3rem; }
+  .login-form :is(.mt-6, .mt-8) { margin-top: .4rem; }
+  .login-form :is(.my-5, .my-6) { margin-block: .5rem; }
+}

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 export const useStore = create((set) => ({
-  user: null, profile: null,
+  user: null, profile: null, loggingOut: false,
   setUser: (user) => set({ user }),
   setProfile: (profile) => set({ profile }),
   activeUsers: 0,
