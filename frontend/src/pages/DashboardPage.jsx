@@ -1,3 +1,4 @@
+import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, signOut } from '../lib/supabase'
@@ -32,6 +33,9 @@ export default function DashboardPage() {
 
   // Modal States
   const [activeModal, setActiveModal] = useState(null)
+  useAdContentReady(
+    !activeModal && rooms.some(entry => entry.rooms?.code)
+  )
 
   // Feedback States
   const [feedbacks, setFeedbacks] = useState([]) 

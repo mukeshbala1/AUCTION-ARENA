@@ -1,3 +1,4 @@
+import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom' 
 import { getAccessToken, supabase } from '../lib/supabase'
@@ -123,6 +124,9 @@ export default function LobbyPage() {
   }
 
   const readyCount = teams.filter(t=>t.is_ready).length
+  useAdContentReady(
+    room?.code === code && room?.status === 'waiting' && !isEditing && teams.length >= 2 && activity.length > 0
+  )
   const isLegends = room?.sport === 'ipl_legends'
   const requiredTeams = 1
   const maxTeams = isLegends ? 8 : 10

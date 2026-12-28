@@ -1,3 +1,4 @@
+import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -67,6 +68,10 @@ export default function SquadsPage() {
     setBusyAction(action)
     navigate(path)
   }
+
+  useAdContentReady(
+    !loading && room?.code === code && squads.some(team => team.players.some(pick => pick.player))
+  )
 
   if (loading) return (
     <div className="min-h-screen bg-bg flex items-center justify-center">

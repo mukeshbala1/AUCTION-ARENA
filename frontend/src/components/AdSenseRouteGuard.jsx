@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   ADSENSE_CLIENT,
@@ -29,9 +29,23 @@ function purgeAdElements() {
   })
 }
 
-export default function AdSenseRouteGuard() {
-  const { pathname } = useLocation()
-  const eligible = shouldLoadAds(pathname)
+const AdContentContext = createContext(null)
+
+export function useAdContentReady(ready) {
+  const setReadyLocation = useContext(AdContentContext)
+  const location = useLocation()
+  useLayoutEffect(() => {
+    if (!ready || !setReadyLocation) return
+    setReadyLocation(location)
+    return () => setReadyLocation(null)
+  }, [location, ready, setReadyLocation])
+}
+
+export default function AdSenseRouteGuard({ children }) {
+  const location = useLocation()
+  const { pathname } = location
+  const [readyLocation, setReadyLocation] = useState(null)
+  const eligible = shouldLoadAds(pathname, readyLocation === location)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
@@ -39,7 +53,7 @@ export default function AdSenseRouteGuard() {
     // Best-effort SPA route exclusion: when on an excluded route, pause new requests if the
     // adsbygoogle namespace already exists and remove injected ad nodes. Never pre-create
     // window.googlefc stubs (avoids Google's "adsense_fc_has_namespace_but_no_iframes" beacon).
-    if (shouldPauseForExcludedRoute(pathname)) {
+    if (!eligible) {
       if (window.adsbygoogle) {
         window.adsbygoogle.pauseAdRequests = 1
       }
@@ -51,12 +65,12 @@ export default function AdSenseRouteGuard() {
       return () => observer.disconnect()
     }
 
-    // Resume requests when returning to an eligible public editorial route via SPA navigation.
+    // Resume requests when returning to an eligible route via SPA navigation.
     if (window.adsbygoogle) {
       window.adsbygoogle.pauseAdRequests = 0
     }
 
-    // Load the standard official AdSense tag once on eligible public routes.
+    // Load the standard official AdSense tag once on eligible routes.
     // Google natively initializes its certified European regulations CMP and manages
     // personalized, non-personalized, and limited ad eligibility across all regions.
     if (!document.getElementById(ADSENSE_SCRIPT_ID)) {
@@ -69,5 +83,5 @@ export default function AdSenseRouteGuard() {
     }
   }, [pathname, eligible])
 
-  return null
+  return <AdContentContext.Provider value={setReadyLocation}>{children}</AdContentContext.Provider>
 }

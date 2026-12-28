@@ -150,8 +150,7 @@ export default function App() {
   }, [pathname, setActiveUsers])
 
   return (
-    <Suspense fallback={<PageLoader />}>
-      <AdSenseRouteGuard />
+    <AdSenseRouteGuard><Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/"                    element={<LandingPage />} />
         <Route path="/login"               element={<LoginPage />} />
@@ -185,6 +184,6 @@ export default function App() {
         )}
       </Routes>
       <CookieConsentBanner />
-    </Suspense>
+    </Suspense></AdSenseRouteGuard>
   )
 }

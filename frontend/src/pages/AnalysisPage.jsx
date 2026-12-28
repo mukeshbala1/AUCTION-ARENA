@@ -1,3 +1,4 @@
+import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -125,6 +126,9 @@ export default function AnalysisPage() {
 
   const visibleTeams = (analysis?.ranked_teams || []).filter(isMeaningfulTeam)
   const rank1 = visibleTeams?.[0]
+  useAdContentReady(
+    phase === 'results' && room?.code === code && !analysis?.analysis_pending && visibleTeams.length > 0
+  )
   const generatedBy = analysis?.generated_by || 'unknown'
   const participantCount = analysis?.participant_team_count || visibleTeams?.length || 0
   const isGemini = String(generatedBy).startsWith('gemini:')
