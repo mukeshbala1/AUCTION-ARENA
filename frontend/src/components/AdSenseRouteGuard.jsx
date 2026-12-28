@@ -6,7 +6,7 @@ import {
   isAdEligiblePath,
   shouldLoadAds,
   shouldPauseForExcludedRoute,
-  isManualAuctionPath,
+  manualAuctionSlot,
 } from '../lib/adsenseGuard'
 
 export {
@@ -30,7 +30,7 @@ function purgeAdElements() {
   })
 }
 
-export const ManualAuctionContext = createContext(false)
+export const ManualAuctionContext = createContext(null)
 const AdContentContext = createContext(null)
 
 export function useAdContentReady(ready) {
@@ -47,7 +47,7 @@ export default function AdSenseRouteGuard({ children }) {
   const location = useLocation()
   const { pathname } = location
   const [readyLocation, setReadyLocation] = useState(null)
-  const manual = isManualAuctionPath(pathname, readyLocation === location)
+  const manualSlot = manualAuctionSlot(pathname, readyLocation === location)
   const eligible = shouldLoadAds(pathname, readyLocation === location)
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function AdSenseRouteGuard({ children }) {
 
   return (
     <AdContentContext.Provider value={setReadyLocation}>
-      <ManualAuctionContext.Provider value={manual}>{children}</ManualAuctionContext.Provider>
+      <ManualAuctionContext.Provider value={manualSlot}>{children}</ManualAuctionContext.Provider>
     </AdContentContext.Provider>
   )
 }

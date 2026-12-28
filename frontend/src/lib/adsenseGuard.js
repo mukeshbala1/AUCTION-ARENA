@@ -16,9 +16,16 @@ export function isAdEligiblePath(pathname = '/', contentReady = false) {
   return false
 }
 
-// Keep /auction/ excluded in AdSense Auto ads. Only the manual unit needs the tag.
+// Keep both auction sections excluded in the AdSense Auto ads dashboard.
+export function manualAuctionSlot(pathname, contentReady = false) {
+  if (contentReady !== true) return null
+  const match = /^\/(auction|reauction)\/[^/?#]+\/?$/.exec(pathname)
+  if (!match) return null
+  return match[1] === 'reauction' ? '6383959686' : '6339727655'
+}
+
 export function isManualAuctionPath(pathname, contentReady = false) {
-  return contentReady === true && /^\/auction\/[^/?#]+\/?$/.test(pathname)
+  return manualAuctionSlot(pathname, contentReady) !== null
 }
 
 // Standard official AdSense integration:

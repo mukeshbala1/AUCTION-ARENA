@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import LiveAuctionBanner from '../components/LiveAuctionBanner'
+import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getAccessToken, supabase } from '../lib/supabase'
 import { getSocket } from '../lib/socket'
@@ -863,6 +865,11 @@ export default function ReAuctionPage() {
 
   // ─── SUB-COMPONENTS ────────────────────────────────────────────────────
 
+  // Keep one request across all lots and tab switches in this auction view.
+  const bannerRequested = useRef(false)
+  useAdContentReady(Boolean(room?.code === code && player && lot &&
+    phase !== 'finished' && phase !== 'unsold_selection'))
+
   const PlayerCard = ({ compact }) => !player ? (
     <div className="flex flex-col items-center justify-center h-48 text-muted">
       <div className="text-4xl mb-3">⏳</div>
@@ -1040,7 +1047,8 @@ export default function ReAuctionPage() {
         <div className="overflow-y-auto flex flex-col items-center justify-start px-6 py-5 custom-scrollbar relative">
           <SantaSleighAnimation lotId={lot?.id} />
           <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} />
-          <div className="w-full max-w-[460px]"><PlayerCard compact={false}/></div>
+          <div className="w-full max-w-[460px] shrink-0"><PlayerCard compact={false}/></div>
+          <LiveAuctionBanner requested={bannerRequested} />
         </div>
         <div className="overflow-y-auto border-l flex flex-col items-center py-5 px-4 custom-scrollbar"
              style={{borderColor:'rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.15)'}}>
@@ -1135,6 +1143,7 @@ export default function ReAuctionPage() {
             </div>
           )}
 
+          <LiveAuctionBanner mobile active={mobileTab === 'bid'} requested={bannerRequested} />
           {mobileTab==='teams' && <TeamsList
             teams={teams}
             leader={leader}
