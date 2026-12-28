@@ -191,7 +191,10 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg relative overflow-hidden flex flex-col">
+    // Keep Dashboard scrollable even when a previous fullscreen view left the document locked.
+    <div
+      className={`h-screen supports-[height:100dvh]:h-[100dvh] bg-bg relative flex flex-col [&>*]:shrink-0 overflow-x-hidden ${activeModal || showFeedbackThankYou ? 'overflow-y-hidden' : 'overflow-y-auto'}`}
+    >
       <style>{`
         @keyframes scrollX {
           0% { transform: translateX(100vw); }
