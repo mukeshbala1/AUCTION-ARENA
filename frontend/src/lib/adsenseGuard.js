@@ -16,20 +16,25 @@ export function isAdEligiblePath(pathname = '/', contentReady = false) {
   return false
 }
 
+// Keep /auction/ excluded in AdSense Auto ads. Only the manual unit needs the tag.
+export function isManualAuctionPath(pathname, contentReady = false) {
+  return contentReady === true && /^\/auction\/[^/?#]+\/?$/.test(pathname)
+}
+
 // Standard official AdSense integration:
 // Load only the official AdSense tag (adsbygoogle.js) on eligible routes.
 // Google natively handles European regulations CMP prompting, IAB TCF v2.2 signals,
 // and eligibility for personalized, non-personalized, or limited ads worldwide.
 // No custom country blocks, no spoofed signals, and no timeout-based region guessing.
 export function shouldLoadAds(pathname, contentReady = false) {
-  return isAdEligiblePath(pathname, contentReady)
+  return isAdEligiblePath(pathname, contentReady) || isManualAuctionPath(pathname, contentReady)
 }
 
 // Best-effort client-side guard for SPA route exclusions only.
 // Note: DOM cleanup and pauseAdRequests are NOT Google's guaranteed SPA exclusion mechanism;
 // pair this with AdSense Dashboard → Auto Ads → Page exclusions (or manual ad units).
 export function shouldPauseForExcludedRoute(pathname, contentReady = false) {
-  return !isAdEligiblePath(pathname, contentReady)
+  return !shouldLoadAds(pathname, contentReady)
 }
 
 // Official Google Funding Choices / Privacy & messaging revocation API:
