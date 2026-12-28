@@ -397,9 +397,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <div className="pb-16 sm:pb-24">
-        <HomeBanner slot="4619864916" />
-      </div>
+      <HomeBanner slot="4619864916" className="pb-16 sm:pb-24" />
     
       <section className="defer-render relative z-10 max-w-5xl mx-auto px-4 md:px-8 pb-24 text-center">
         <span className="text-[#FF5A00] text-xs font-bold uppercase tracking-widest mb-3 block">Why Play Auction Arena</span>

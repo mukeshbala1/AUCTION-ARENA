@@ -219,20 +219,27 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
   }
 }
 
+/* Reserve space while loading. Collapse only confirmed unfilled units. */
+.manual-banner {
+  width: 100%;
+  max-width: 970px;
+  margin-inline: auto;
+  min-height: 50px;
+}
+@media (min-width: 800px) { .manual-banner { min-height: 90px; } }
+@media (max-width: 299px) { .manual-banner { display: none; } }
+.manual-banner > ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+.manual-banner:has(> ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+
 /* Keep gameplay controls clear. The compact layout has a bottom tab bar. */
 .auction-banner { padding: 150px 0; }
-.auction-banner-unit { display: block; margin: 0 auto; width: 300px; height: 50px; }
-@media (max-width: 299px) { .auction-banner { display: none; } }
-@media (min-width: 350px) { .auction-banner-unit { width: 320px; } }
-@media (min-width: 500px) { .auction-banner-unit { width: 468px; height: 60px; } }
 @media (width < 1100px) { .auction-banner--other-tab { display: none; } }
 @media (min-width: 1100px) {
-  /* Reserve space beside the two team and bid panels. */
-  .auction-banner { padding-bottom: 16px; }
-  .auction-banner-unit { width: 320px; height: 50px; }
+  .auction-banner {
+    width: calc(100% - 300px);
+    padding-bottom: 16px;
+  }
 }
-@media (min-width: 1250px) { .auction-banner-unit { width: 468px; height: 60px; } }
-@media (min-width: 1510px) { .auction-banner-unit { width: 728px; height: 90px; } }
 
 .arena-action {
   display: inline-flex;
