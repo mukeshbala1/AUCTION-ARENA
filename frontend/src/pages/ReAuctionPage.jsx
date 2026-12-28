@@ -866,7 +866,6 @@ export default function ReAuctionPage() {
   // ─── SUB-COMPONENTS ────────────────────────────────────────────────────
 
   // Keep one request across all lots and tab switches in this auction view.
-  const bannerRequested = useRef(false)
   useAdContentReady(Boolean(room?.code === code && player && lot &&
     phase !== 'finished' && phase !== 'unsold_selection'))
 
@@ -912,7 +911,7 @@ export default function ReAuctionPage() {
           ))}
         </div>
       )}
-      <div className="grid grid-cols-3 gap-1.5 w-full">
+      <div className="grid grid-cols-3 min-[1100px]:grid-cols-5 gap-1.5 w-full">
         {statFields.map(([key,label])=>(
           <div key={key} className="rounded-lg py-2 px-1 text-center" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
             <div className="font-mono text-sm font-semibold">{statsObj[key]??'—'}</div>
@@ -985,7 +984,7 @@ export default function ReAuctionPage() {
   }
 
   return (
-    <div className={`h-screen bg-bg flex flex-col overflow-hidden relative ${christmas.active ? 'xmas-auction-shell' : ''}`}>
+    <div className={`h-screen supports-[height:100dvh]:h-[100dvh] bg-bg flex flex-col overflow-hidden relative ${christmas.active ? 'xmas-auction-shell' : ''}`}>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-y-2 px-3 py-2 flex-shrink-0 relative z-10"
            style={{background:'rgba(7,7,14,0.95)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
@@ -1032,9 +1031,8 @@ export default function ReAuctionPage() {
         </div>
       </div>
 
-      <div className="hidden md:grid flex-1 overflow-hidden relative z-10"
-           style={{gridTemplateColumns:'210px 1fr 250px'}}>
-        <div className="overflow-y-auto border-r custom-scrollbar" style={{borderColor:'rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.2)'}}>
+      <div className="flex flex-col min-[1100px]:grid min-[1100px]:grid-cols-[210px_minmax(0,1fr)_250px] min-[1100px]:grid-rows-1 flex-1 min-h-0 overflow-hidden relative z-10">
+        <div className="hidden min-[1100px]:block overflow-y-auto border-r custom-scrollbar" style={{borderColor:'rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.2)'}}>
           <TeamsList
             teams={teams}
             leader={leader}
@@ -1044,13 +1042,88 @@ export default function ReAuctionPage() {
             setExpandedTeam={setExpandedTeam}
           />
         </div>
-        <div className="overflow-y-auto flex flex-col items-center justify-start px-6 py-5 custom-scrollbar relative">
-          <SantaSleighAnimation lotId={lot?.id} />
-          <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} />
-          <div className="w-full max-w-[460px] shrink-0"><PlayerCard compact={false}/></div>
-          <LiveAuctionBanner requested={bannerRequested} />
+        <div className="min-w-0 min-h-0 flex-1 overflow-y-auto custom-scrollbar relative">
+          <div className="hidden min-[1100px]:flex flex-col items-center px-6 pt-4">
+            <SantaSleighAnimation lotId={lot?.id} />
+            <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} />
+            <div className="w-full max-w-[460px] shrink-0"><PlayerCard compact={false}/></div>
+          </div>
+          <div className="min-[1100px]:hidden">
+            <SantaSleighAnimation lotId={lot?.id} />
+            <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} mobile />
+            {mobileTab==='player' && <div className="px-3 py-3"><PlayerCard compact={true}/></div>}
+
+            {mobileTab==='bid' && (
+              <div className="px-4 py-4 flex flex-col gap-3">
+                {player ? (
+                  <>
+                    <div className="flex items-center gap-3 p-3 rounded-2xl mb-1 anim-1" style={{background:'rgba(255,255,255,0.02)', border:'0.5px solid rgba(255,255,255,0.08)'}}>
+                      <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl flex-shrink-0 relative"
+                           style={{background:'linear-gradient(135deg,#1a2535,#2a1a2a)', border:`2px solid ${rc.b}`, boxShadow:`0 0 15px ${rc.bg}`}}>
+                        {player.photo_url && (
+                          <img src={player.photo_url} alt={player.name} className="w-full h-full rounded-full object-cover"
+                               onError={e=>{ e.target.style.display='none'; if(e.target.nextSibling) e.target.nextSibling.style.display='block' }}/>
+                        )}
+                        <span style={{display:player.photo_url?'none':'block'}}>{sportIcon}</span>
+                        <span className="absolute -bottom-1 -right-1 text-[10px]" style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[9px] tracking-[2px] uppercase text-muted mb-0.5">Lot #{lotNum}</div>
+                        <h3 className="font-bebas text-2xl tracking-[2px] leading-none mb-1 truncate text-white">{player.name}{player.is_overseas ? ' ✈️' : ''}</h3>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:rc.bg,color:rc.c,border:`0.5px solid ${rc.b}`}}>{player.role?.replace('_',' ')}</span>
+                          <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:'rgba(76,175,125,0.08)',color:'#6DCFA0',border:'0.5px solid rgba(76,175,125,0.2)'}}>Base: {fmt(player.base_price_lakhs)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3"
+                         style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.08)',borderRadius:14,padding:'12px 16px'}}>
+                      <div className="flex-1">
+                        <div className="text-[10px] tracking-[2px] uppercase text-muted mb-0.5">Current Bid</div>
+                        <div className={`font-bebas text-4xl tracking-[2px] text-gold leading-none ${flash?'scale-110':''}`}
+                             style={{textShadow:'0 0 30px rgba(242,166,35,0.5)',transition:'transform 0.2s'}}>{bid?fmt(bid.amount):'—'}</div>
+                        <div className="text-xs text-muted mt-0.5">{leader?<>Led by <span className="text-gold font-semibold">{leader}</span></>:'No bids yet'}</div>
+                      </div>
+                      <TimerRing sec={timer} small/>
+                    </div>
+                    <BidButtons/>
+                    {history.length>0 && (
+                      <div>
+                        <div className="text-[10px] tracking-[2px] uppercase text-muted mb-2">Recent Bids</div>
+                        <div className="space-y-1">
+                          {history.slice(0,5).map((h,i)=>(
+                            <div key={i} className="flex items-center gap-2 px-3 py-2 rounded-lg"
+                                 style={{background:i===0?'rgba(242,166,35,0.06)':'rgba(255,255,255,0.02)',border:i===0?'0.5px solid rgba(242,166,35,0.15)':'none'}}>
+                              <div className="w-1.5 h-1.5 rounded-full" style={{background:TEAM_COLORS[teams.findIndex(t=>t.id===h.teamId)%TEAM_COLORS.length]||'#888'}}/>
+                              <span className="text-xs flex-1 truncate text-muted">{h.teamName}</span>
+                              <span className="font-mono text-xs text-gold font-bold">{fmt(h.amountLakhs)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-48 text-muted">
+                    <div className="text-4xl mb-3">⏳</div>
+                    <p className="font-mono text-xs tracking-widest text-center">WAITING FOR NEXT PLAYER… <br />Please Wait Auction Start with in 1 minute</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {mobileTab==='teams' && <TeamsList
+              teams={teams}
+              leader={leader}
+              room={room}
+              user={user}
+              expandedTeam={expandedTeam}
+              setExpandedTeam={setExpandedTeam}
+            />}
+          </div>
+          <LiveAuctionBanner bidTab={mobileTab === 'bid'} />
         </div>
-        <div className="overflow-y-auto border-l flex flex-col items-center py-5 px-4 custom-scrollbar"
+        <div className="hidden min-[1100px]:flex overflow-y-auto border-l flex-col items-center py-5 px-4 custom-scrollbar"
              style={{borderColor:'rgba(255,255,255,0.07)',background:'rgba(0,0,0,0.15)'}}>
           <div className="text-[10px] tracking-[2px] uppercase text-muted mb-1">Current Bid</div>
           <div className={`font-bebas text-5xl tracking-[2px] text-gold ${flash?'scale-125':''}`}
@@ -1076,85 +1149,7 @@ export default function ReAuctionPage() {
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="flex md:hidden flex-col flex-1 overflow-hidden relative z-10">
-        <div className="flex-1 overflow-y-auto custom-scrollbar relative">
-          <SantaSleighAnimation lotId={lot?.id} />
-          <AuctionStatusBanner visible={bannerState.visible} message={bannerState.message} mobile />
-          {mobileTab==='player' && <div className="px-3 py-3"><PlayerCard compact={true}/></div>}
-
-          {mobileTab==='bid' && (
-            <div className="px-4 py-4 flex flex-col gap-3">
-              {player ? (
-                <>
-                  <div className="flex items-center gap-3 p-3 rounded-2xl mb-1 anim-1" style={{background:'rgba(255,255,255,0.02)', border:'0.5px solid rgba(255,255,255,0.08)'}}>
-                    <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl flex-shrink-0 relative"
-                         style={{background:'linear-gradient(135deg,#1a2535,#2a1a2a)', border:`2px solid ${rc.b}`, boxShadow:`0 0 15px ${rc.bg}`}}>
-                      {player.photo_url && (
-                        <img src={player.photo_url} alt={player.name} className="w-full h-full rounded-full object-cover"
-                             onError={e=>{ e.target.style.display='none'; if(e.target.nextSibling) e.target.nextSibling.style.display='block' }}/>
-                      )}
-                      <span style={{display:player.photo_url?'none':'block'}}>{sportIcon}</span>
-                      <span className="absolute -bottom-1 -right-1 text-[10px]" style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[9px] tracking-[2px] uppercase text-muted mb-0.5">Lot #{lotNum}</div>
-                      <h3 className="font-bebas text-2xl tracking-[2px] leading-none mb-1 truncate text-white">{player.name}{player.is_overseas ? ' ✈️' : ''}</h3>
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:rc.bg,color:rc.c,border:`0.5px solid ${rc.b}`}}>{player.role?.replace('_',' ')}</span>
-                        <span className="text-[9px] tracking-widest uppercase font-bold px-1.5 py-0.5 rounded" style={{background:'rgba(76,175,125,0.08)',color:'#6DCFA0',border:'0.5px solid rgba(76,175,125,0.2)'}}>Base: {fmt(player.base_price_lakhs)}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3"
-                       style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.08)',borderRadius:14,padding:'12px 16px'}}>
-                    <div className="flex-1">
-                      <div className="text-[10px] tracking-[2px] uppercase text-muted mb-0.5">Current Bid</div>
-                      <div className={`font-bebas text-4xl tracking-[2px] text-gold leading-none ${flash?'scale-110':''}`}
-                           style={{textShadow:'0 0 30px rgba(242,166,35,0.5)',transition:'transform 0.2s'}}>{bid?fmt(bid.amount):'—'}</div>
-                      <div className="text-xs text-muted mt-0.5">{leader?<>Led by <span className="text-gold font-semibold">{leader}</span></>:'No bids yet'}</div>
-                    </div>
-                    <TimerRing sec={timer} small/>
-                  </div>
-                  <BidButtons/>
-                  {history.length>0 && (
-                    <div>
-                      <div className="text-[10px] tracking-[2px] uppercase text-muted mb-2">Recent Bids</div>
-                      <div className="space-y-1">
-                        {history.slice(0,5).map((h,i)=>(
-                          <div key={i} className="flex items-center gap-2 px-3 py-2 rounded-lg"
-                               style={{background:i===0?'rgba(242,166,35,0.06)':'rgba(255,255,255,0.02)',border:i===0?'0.5px solid rgba(242,166,35,0.15)':'none'}}>
-                            <div className="w-1.5 h-1.5 rounded-full" style={{background:TEAM_COLORS[teams.findIndex(t=>t.id===h.teamId)%TEAM_COLORS.length]||'#888'}}/>
-                            <span className="text-xs flex-1 truncate text-muted">{h.teamName}</span>
-                            <span className="font-mono text-xs text-gold font-bold">{fmt(h.amountLakhs)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-48 text-muted">
-                  <div className="text-4xl mb-3">⏳</div>
-                  <p className="font-mono text-xs tracking-widest text-center">WAITING FOR NEXT PLAYER… <br />Please Wait Auction Start with in 1 minute</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          <LiveAuctionBanner mobile active={mobileTab === 'bid'} requested={bannerRequested} />
-          {mobileTab==='teams' && <TeamsList
-            teams={teams}
-            leader={leader}
-            room={room}
-            user={user}
-            expandedTeam={expandedTeam}
-            setExpandedTeam={setExpandedTeam}
-          />}
-        </div>
-
-        <div className="flex-shrink-0 flex relative z-20"
+        <div className="flex-shrink-0 flex min-[1100px]:hidden relative z-20"
              style={{background:'rgba(7,7,14,0.98)',borderTop:'0.5px solid rgba(255,255,255,0.09)'}}>
           <button onClick={()=>setMobileTab('bid')}
                   className="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 relative transition-colors"

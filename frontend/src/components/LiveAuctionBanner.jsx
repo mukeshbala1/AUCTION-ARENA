@@ -1,51 +1,35 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { ADSENSE_CLIENT, ManualAuctionContext } from './AdSenseRouteGuard'
 
-// One request per auction view, including StrictMode, breakpoint changes and tab switches.
-// Only mount the unit in the visible layout. The route guard owns the shared script.
-export default function LiveAuctionBanner({ requested, mobile = false, active = true }) {
-  const slotId = useContext(ManualAuctionContext)
-  const host = useRef(null)
+// One DOM slot survives viewport changes, tab switches, bids and new lots.
+// Auto ads stay excluded for both sections in the AdSense dashboard.
+export default function LiveAuctionBanner({ bidTab }) {
+  const slot = useContext(ManualAuctionContext)
   const unit = useRef(null)
-  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    const element = host.current
-    if (!slotId || !active || mounted || requested.current || !element) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width >= 300 && element.clientWidth >= 300 && !requested.current) {
-        setMounted(true)
-        observer.disconnect()
-      }
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [slotId, active, mounted, requested])
-
-  useEffect(() => {
-    if (!slotId || !active || !mounted || requested.current) return
-    const frame = requestAnimationFrame(() => {
-      if (!unit.current || unit.current.clientWidth < 300 || requested.current) return
-      requested.current = true
+    const node = unit.current
+    if (!slot || !node) return
+    const observer = new ResizeObserver(() => {
+      if (!node.isConnected || node.clientWidth < 300 || !node.clientHeight) return
+      observer.disconnect()
+      if (node.dataset.requested || node.hasAttribute('data-adsbygoogle-status')) return
+      node.dataset.requested = 'true'
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({})
       } catch (error) {
-        console.warn('Live auction banner unavailable', error)
+        console.warn('Auction banner unavailable', error)
       }
     })
-    return () => cancelAnimationFrame(frame)
-  }, [slotId, active, mounted, requested])
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [slot])
 
-  if (!slotId) return null
+  if (!slot) return null
   return (
-    <div ref={host} hidden={!active} className="shrink-0 mx-auto"
-      style={{ width: mobile ? 'calc(100% - 16px)' : 'calc(100% - 300px)',
-        maxWidth: mobile ? 468 : 728, paddingBlock: mounted ? 150 : 0 }}>
-      {mounted && (
-        <ins ref={unit} className="adsbygoogle"
-          style={{ display: 'block', width: '100%', height: mobile ? 50 : 90 }}
-          data-ad-client={ADSENSE_CLIENT} data-ad-slot={slotId} />
-      )}
+    <div className={`auction-banner ${bidTab ? '' : 'auction-banner--other-tab'}`}>
+      <ins key={slot} ref={unit} className="adsbygoogle auction-banner-unit"
+        data-ad-client={ADSENSE_CLIENT} data-ad-slot={slot} />
     </div>
   )
 }
