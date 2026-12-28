@@ -586,10 +586,22 @@ io.on('connection', socket => {
     // ✅ FIX: If socket is already in this room (reconnect scenario),
     // just re-emit current state from memory — skip DB hydration entirely.
     if (alreadyInRoom) {
-      const { data: room } = await supabase.from('rooms').select('status').eq('code', roomCode).single()
+      const { data: room } = await supabase.from('rooms').select('id, status').eq('code', roomCode).single()
       if (['active', 'paused'].includes(room?.status)) {
         const state = roomStates[roomCode]
-        if (state?.autoPausedNoViewers && isAuctionViewerPage(page)) {
+        if (state?.autoPausedNoViewers && room.status === 'active' && isAuctionViewerPage(page)) {
+          // Lobby/selection sockets are already members, but only become viewers
+          // after navigation. The initial advance can have stopped before lot 1.
+          if (state.lotIdx === -1 && state.lotQueue.length) {
+            try {
+              if (await advanceLot(roomCode, room, { resumeStartup: state })) return
+            } catch (error) {
+              console.error('[auction][startup]', roomCode, error)
+              return
+            }
+            emitCurrentStateToSocket(socket, roomCode)
+            return
+          }
           state.paused = false
           state.autoPausedNoViewers = false
         }
@@ -1380,9 +1392,19 @@ function markUnsold(roomCode, options = {}) {
 }
 
 // ── Advance to next lot ──────────────────────────────────────────────────
-function advanceLot(roomCode, roomArg = null) {
+function advanceLot(roomCode, roomArg = null, { resumeStartup } = {}) {
   return roomLockManager.runWithLock(roomCode, async () => {
     const state = getState(roomCode)
+    // Recheck under the room lock before touching a timer. Another viewer
+    // may already have started this round while this join waited.
+    if (resumeStartup) {
+      if (state !== resumeStartup || !state.autoPausedNoViewers || state.pauseRequested ||
+          state.lotIdx !== -1 || state.timerId || state.advanceTimeout || state.selling ||
+          !hasAuctionViewers(roomCode) || state.lotQueue.some(l => l.status === 'active') ||
+          !state.lotQueue.some(l => l.status === 'pending')) return false
+      state.paused = false
+      state.autoPausedNoViewers = false
+    }
     clearRoomTimer(state)
     clearAdvanceTimeout(state)
     if (state.pauseRequested) {
@@ -1502,6 +1524,7 @@ function advanceLot(roomCode, roomArg = null) {
     })
 
     startTimer(roomCode, lot)
+    return true // player_up was broadcast to the room
   })
 }
 

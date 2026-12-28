@@ -3,6 +3,7 @@ import { useAdContentReady } from '../components/AdSenseRouteGuard'
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getAccessToken, supabase } from '../lib/supabase'
+import { watchAuctionStartup } from '../lib/auctionStartup.mjs'
 import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
 import { setMuted, primeAnnouncements, announcePlayer, announceBid, announceMyBid, announceSkip, announceSold, announceUnsold, announcePhase, stopAnnouncements } from '../lib/voice'
@@ -415,7 +416,7 @@ export default function AuctionPage() {
   }, [skipped])
 
   useEffect(() => {
-    let cancelled = false
+    let startup
     loadRoom()
     primeAnnouncements()
     const socket = getSocket()
@@ -423,13 +424,6 @@ export default function AuctionPage() {
       lastAuctionSignalAtRef.current = Date.now()
     }
 
-    const joinRoom = async () => {
-      const token = await getAccessToken()
-      if (!token || cancelled) return
-      socket.emit('room:join', { roomCode: code, userId: user?.id, token, page: 'auction' })
-    }
-
-    const handleConnect = () => { joinRoom() }
     const handleUnsoldRound = () => {
       navigate(`/reauction/${code}`, { replace: true })
     }
@@ -463,6 +457,7 @@ export default function AuctionPage() {
         return
       }
 
+      if (p && resolvedLotId) startup.ready()
       const isNewLot = Boolean(resolvedLotId && resolvedLotId !== lotIdRef.current)
       lotIdRef.current = resolvedLotId
       lotRef.current = l || null
@@ -599,6 +594,7 @@ export default function AuctionPage() {
       markAuctionSignal()
       clearReconcileState()
       releaseBidLock()
+      if (ph === 'finished' || ph === 'unsold_selection') startup.stop()
       setPhase(ph)
       if (sc!==undefined) setSoldCount(sc)
       if (uc!==undefined) setUnsoldCount(uc)
@@ -628,7 +624,6 @@ export default function AuctionPage() {
       }
     }
 
-    socket.on('connect', handleConnect)
     socket.on('auction:is_unsold_round', handleUnsoldRound)
     socket.on('auction:player_up', handlePlayerUp)
     socket.on('auction:bid', handleBid)
@@ -639,13 +634,12 @@ export default function AuctionPage() {
     socket.on('auction:phase', handlePhase)
     socket.on('auction:paused', handlePaused)
     socket.on('auction:resumed', handleResumed)
-    if (socket.connected) joinRoom()
+    startup = watchAuctionStartup(socket, { roomCode: code, userId: user?.id, page: 'auction' }, getAccessToken)
 
     return () => {
-      cancelled = true
+      startup.stop()
       clearTimeout(skipConfirmTimeoutRef.current)
       stopAnnouncements()
-      socket.off('connect', handleConnect)
       socket.off('auction:is_unsold_round', handleUnsoldRound)
       socket.off('auction:player_up', handlePlayerUp)
       socket.off('auction:bid', handleBid)
