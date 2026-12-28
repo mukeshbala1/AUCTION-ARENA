@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import HomeBanner from '../components/HomeBanner'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
@@ -320,6 +321,8 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <HomeBanner slot="9880794139" />
+
       {/* SPORTS */}
       <section id="sports" className="defer-render relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-20 sm:py-32">
         <h2 className="font-sans font-semibold text-4xl sm:text-5xl md:text-6xl tracking-tight mb-4 text-white">The Arenas</h2>
@@ -393,6 +396,10 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
+
+      <div className="pb-16 sm:pb-24">
+        <HomeBanner slot="4619864916" />
+      </div>
     
       <section className="defer-render relative z-10 max-w-5xl mx-auto px-4 md:px-8 pb-24 text-center">
         <span className="text-[#FF5A00] text-xs font-bold uppercase tracking-widest mb-3 block">Why Play Auction Arena</span>
