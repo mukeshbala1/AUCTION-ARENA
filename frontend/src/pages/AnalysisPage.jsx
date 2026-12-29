@@ -4,6 +4,8 @@ import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../lib/config'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import PlayerAvatar from '../components/PlayerAvatar'
+import { buildPlayerPhotoMap, resolvePlayerPhoto } from '../lib/squadDisplay'
 
 const STEPS = ['Parsing all squad data and player statistics…','Evaluating batting depth and opening combinations…','Scoring bowling attack — pace, spin, powerplay, death…','Analysing overseas slot optimization and budget efficiency…','Ranking all teams and generating written insights…']
 const fmt = l => l>=100?`₹${(l/100).toFixed(0)} Cr`:`${l} L`
@@ -71,6 +73,7 @@ export default function AnalysisPage() {
   const [pct, setPct] = useState(0)
   const [analysis, setAnalysis] = useState(null)
   const [room, setRoom] = useState(null)
+  const [photoMap, setPhotoMap] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => { run() }, [code])
@@ -83,6 +86,19 @@ export default function AnalysisPage() {
       return;
     }
     setRoom(r);
+
+    // Lightweight read-only photo lookup keyed by player ID (supports older frozen snapshots too)
+    const playerTable = r.sport === 'ipl_legends' ? 'ipl_legends_players' : 'players'
+    supabase
+      .from('squad_picks')
+      .select(`player:${playerTable}(id, name, role, photo_url)`)
+      .eq('room_id', r.id)
+      .then(({ data: pickRows }) => {
+        if (pickRows?.length) {
+          setPhotoMap(buildPlayerPhotoMap(pickRows.map((row) => row.player).filter(Boolean)))
+        }
+      })
+      .catch(() => {})
 
     // Animate steps
     let si = 0
@@ -423,13 +439,21 @@ export default function AnalysisPage() {
                   return (
                     <div className="mt-4 pt-4" style={{borderTop:'0.5px solid rgba(255,255,255,0.08)'}}>
                       <div className="text-[10px] tracking-[2px] uppercase text-gold mb-2">Dream Playing XI (Across Auction)</div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                         {dream.players.map((dp, idx) => (
-                          <div key={`${dp.name}-${idx}`} className="px-2.5 py-2 rounded-lg text-[11px]" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
-                            <div className="font-semibold truncate">{idx + 1}. {dp.name}{dp.is_overseas ? ' ✈️' : ''}</div>
-                            <div className="text-[10px] text-muted flex justify-between mt-0.5">
-                              <span className="uppercase">{dp.role} · {dp.team_name}</span>
-                              <span className="font-mono text-gold font-bold">{dp.score}</span>
+                          <div key={`${dp.id || dp.name}-${idx}`} className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[11px]" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
+                            <PlayerAvatar
+                              src={resolvePlayerPhoto(dp, photoMap)}
+                              alt={dp.name}
+                              className="w-10 h-10 rounded-lg"
+                              style={{border:'0.5px solid rgba(242,166,35,0.28)'}}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold truncate">{idx + 1}. {dp.name}{dp.is_overseas ? ' ✈️' : ''}</div>
+                              <div className="text-[10px] text-muted flex items-center justify-between gap-1.5 mt-0.5">
+                                <span className="uppercase truncate">{dp.role} · {dp.team_name}</span>
+                                <span className="font-mono text-gold font-bold shrink-0">{dp.score}</span>
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -690,16 +714,22 @@ export default function AnalysisPage() {
                             </span>
                           )}
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                           {team.best_xi_players.map((p, j) => (
-                            <div key={`${p.name}-${j}`} className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-2 rounded-lg" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
-                              <div className="min-w-0">
+                            <div key={`${p.id || p.name}-${j}`} className="flex items-center gap-2.5 text-[11px] px-2.5 py-2 rounded-lg" style={{background:'rgba(255,255,255,0.03)',border:'0.5px solid rgba(255,255,255,0.07)'}}>
+                              <PlayerAvatar
+                                src={resolvePlayerPhoto(p, photoMap)}
+                                alt={p.name}
+                                className="w-10 h-10 rounded-lg"
+                                style={{border:'0.5px solid rgba(242,166,35,0.25)'}}
+                              />
+                              <div className="min-w-0 flex-1">
                                 <div className="font-semibold truncate">
                                   {j + 1}. {p.name}{p.is_overseas ? ' ✈️' : ''}
                                   {p.opener_classification === 'primary' && <span className="ml-1 text-[8px] px-1 py-0.5 rounded uppercase" style={{background:'rgba(242,166,35,0.18)',color:'#F2A623'}}>OP</span>}
                                   {p.opener_classification === 'secondary' && <span className="ml-1 text-[8px] px-1 py-0.5 rounded uppercase" style={{background:'rgba(100,149,237,0.18)',color:'#8ABCE8'}}>OP*</span>}
                                 </div>
-                                <div className="text-[9px] text-muted uppercase">{p.role} · IPL {p.stats_total_ipl?.runs ?? '—'}R / {p.stats_total_ipl?.wickets ?? '—'}W · Last {p.stats_last_ipl?.runs ?? '—'}R · T20 {p.stats_total_t20?.runs ?? '—'}R</div>
+                                <div className="text-[9px] text-muted uppercase truncate">{p.role} · IPL {p.stats_total_ipl?.runs ?? '—'}R / {p.stats_total_ipl?.wickets ?? '—'}W · Last {p.stats_last_ipl?.runs ?? '—'}R · T20 {p.stats_total_t20?.runs ?? '—'}R</div>
                               </div>
                               <span className="font-mono font-bold text-gold shrink-0">{p.player_score}</span>
                             </div>
