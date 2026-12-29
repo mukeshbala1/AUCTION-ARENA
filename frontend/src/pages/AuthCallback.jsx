@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { exchangeCodeForSessionIfPresent } from '../lib/supabase'
 import { useStore } from '../store'
+import { consumePostAuthRoute } from '../lib/roomShare'
 
 export function AuthCallback() {
   const navigate = useNavigate()
@@ -24,7 +25,7 @@ export function AuthCallback() {
 
         setUser(session.user)
         setProfile(profile)
-        navigate(profile ? '/dashboard' : '/setup', { replace: true })
+        navigate(profile ? consumePostAuthRoute('/dashboard') : '/setup', { replace: true })
       } catch (err) {
         if (!mounted) return
         setError(err.message || 'Login failed. Please try again.')

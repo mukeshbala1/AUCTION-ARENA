@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { API_BASE_URL } from '../lib/config'
 import { getAccessToken } from '../lib/supabase'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { clearPendingJoinCode, sanitizeRoomCode } from '../lib/roomShare'
 
 export default function JoinRoomPage() {
   const [params] = useSearchParams()
@@ -18,13 +19,19 @@ export default function JoinRoomPage() {
   const code = digits.join('')
 
   useEffect(() => {
-    const c = params.get('code')
-    if (c && c.length === 6) {
-      setDigits(c.toUpperCase().split(''))
-      setTimeout(findRoom, 400)
+    const rawCode = params.get('code')
+    if (rawCode) {
+      const cleaned = sanitizeRoomCode(rawCode)
+      clearPendingJoinCode()
+      if (cleaned) {
+        setDigits(cleaned.split(''))
+        findRoom(cleaned)
+      } else {
+        setError('Invalid room code in invite link. Please enter a 6-character code.')
+      }
     }
     setTimeout(() => inputRef.current?.focus(), 100)
-  }, [])
+  }, [params])
 
   const handleInput = (e) => {
     const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
@@ -34,13 +41,14 @@ export default function JoinRoomPage() {
     setError(''); setRoom(null)
   }
 
-  const findRoom = async () => {
-    const c = digits.join('').trim()
-    if (c.length !== 6) { setError('Please enter a 6-character room code.'); return }
-    setLoading(true); setError('')
+  const findRoom = async (codeOverride) => {
+    const raw = typeof codeOverride === 'string' ? codeOverride : digits.join('')
+    const c = sanitizeRoomCode(raw)
+    if (!c) { setError('Please enter a 6-character room code.'); return }
+    setLoading(true); setError(''); setRoom(null)
     try {
-      const res = await fetch(`${API_BASE_URL}/api/rooms/${c}`)
-      if (!res.ok) { setError('Room not found. Check the code and try again.'); setLoading(false); return }
+      const res = await fetch(`${API_BASE_URL}/api/rooms/${encodeURIComponent(c)}`)
+      if (!res.ok) { setError('Room not found or expired. Check the code and try again.'); setLoading(false); return }
       const data = await res.json()
       setRoom(data); setLoading(false)
     } catch { setError('Could not connect. Is the server running?'); setLoading(false) }
@@ -117,7 +125,7 @@ export default function JoinRoomPage() {
                    onChange={handleInput} onKeyDown={e=>e.key==='Enter'&&findRoom()}
                    value={digits.join('')} style={{caretColor:'transparent'}} autoComplete="off"/>
           </div>
-          <button onClick={findRoom} disabled={code.length!==6||loading} className="arena-action w-full justify-center">
+          <button onClick={() => findRoom()} disabled={code.length!==6||loading} className="arena-action w-full justify-center">
             {loading?'Searching…':'Find Room →'}
           </button>
           {error && <p className="text-red-400 text-xs mt-3 text-center">{error}</p>}

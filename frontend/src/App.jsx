@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useStore } from './store'
 import AdSenseRouteGuard from './components/AdSenseRouteGuard'
 import CookieConsentBanner from './components/CookieConsentBanner'
+import { sanitizeRoomCode, savePendingJoinCode } from './lib/roomShare'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -46,7 +47,7 @@ function PageLoader() {
 }
 
 function Guard({ children, scrollable = false }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [ready, setReady] = useState(false)
   const { user, setUser, setProfile, loggingOut } = useStore()
 
@@ -101,7 +102,16 @@ function Guard({ children, scrollable = false }) {
 
   // SIGNED_OUT can arrive before the initiating signOut promise resolves.
   if (!ready || (!user && loggingOut)) return <PageLoader />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) {
+    if (pathname === '/join') {
+      const code = sanitizeRoomCode(new URLSearchParams(search).get('code'))
+      if (code) {
+        savePendingJoinCode(code)
+        return <Navigate to={`/login?code=${encodeURIComponent(code)}`} replace />
+      }
+    }
+    return <Navigate to="/login" replace />
+  }
   // A fullscreen view can leave document scrolling unavailable. Give long
   // screens a fresh viewport on navigation. Game panels own their scroll.
   if (scrollable) return <div key={pathname} className="arena-scroll">{children}</div>

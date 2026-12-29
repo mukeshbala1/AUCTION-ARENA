@@ -5,6 +5,9 @@ import { getAccessToken, supabase } from '../lib/supabase'
 import { getSocket } from '../lib/socket'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import ShareRoomModal from '../components/ShareRoomModal'
+import { ShareActionIcon, CheckIcon, CopySmallIcon } from '../components/ShareBrandIcons'
+import { copyTextSafely } from '../lib/roomShare'
 
 export default function LobbyPage() {
   const { code } = useParams()
@@ -20,6 +23,10 @@ export default function LobbyPage() {
   const [isEditing, setIsEditing] = useState(false)
   const [editData, setEditData] = useState({})
   const [saving, setSaving] = useState(false)
+
+  // States for Room Sharing
+  const [shareOpen, setShareOpen] = useState(false)
+  const [codeCopied, setCodeCopied] = useState(false)
 
   const addLog = (msg) => setActivity(p=>[{msg, time: new Date().toLocaleTimeString()},...p].slice(0,20))
 
@@ -85,9 +92,15 @@ export default function LobbyPage() {
     addLog('🚀 Admin started the auction!')
   }
 
-  const copyCode = () => {
-    navigator.clipboard.writeText(code).catch(()=>{})
-    addLog('📋 Room code copied')
+  const copyCode = async () => {
+    const ok = await copyTextSafely(code)
+    if (ok) {
+      setCodeCopied(true)
+      addLog('📋 Room code copied')
+      setTimeout(() => setCodeCopied(false), 2000)
+    } else {
+      addLog('❌ Could not copy room code')
+    }
   }
 
   // --- EDIT LOGIC ---
@@ -177,12 +190,28 @@ export default function LobbyPage() {
             </div>
           </div>
           
-          <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-4 border-t border-white/5 pt-4 md:pt-0 md:border-t-0">
-            <button onClick={copyCode} className="flex items-center gap-2 px-5 py-2.5 rounded-full text-gold text-sm font-semibold transition-all hover:bg-gold/20"
-                    style={{background:'rgba(242,166,35,0.1)',border:'0.5px solid rgba(242,166,35,0.3)'}}>
-              📋 Copy Code
-            </button>
-            <div className="flex items-center gap-2 text-emerald text-xs font-bold tracking-widest uppercase">
+          <div className="flex flex-col items-stretch sm:items-end justify-center gap-3 border-t border-white/5 pt-4 md:pt-0 md:border-t-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={copyCode}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-gold text-sm font-semibold transition-all hover:bg-gold/20 active:scale-95 whitespace-nowrap"
+                style={{background:'rgba(242,166,35,0.1)',border:'0.5px solid rgba(242,166,35,0.3)'}}
+              >
+                {codeCopied ? <CheckIcon className="w-4 h-4" /> : <CopySmallIcon className="w-4 h-4" />}
+                {codeCopied ? 'Copied!' : 'Copy Code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+                style={{background:'linear-gradient(135deg,#F2A623,#E58B17)',color:'#07070e',boxShadow:'0 0 18px rgba(242,166,35,0.28)',border:'none'}}
+              >
+                <ShareActionIcon className="w-4 h-4" />
+                Share Room
+              </button>
+            </div>
+            <div className="flex items-center justify-center sm:justify-end gap-2 text-emerald text-xs font-bold tracking-widest uppercase">
               <span className="w-2 h-2 rounded-full bg-emerald" style={{animation:'pulse 2s infinite'}}/>
               Live Room · Waiting
             </div>
@@ -246,9 +275,19 @@ export default function LobbyPage() {
 
             {/* Share instructions */}
             <div className="p-5 rounded-2xl" style={{background:'rgba(242,166,35,0.04)',border:'0.5px solid rgba(242,166,35,0.15)'}}>
-              <div className="text-xs tracking-[2px] uppercase text-gold mb-3">📩 Invite Friends</div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="text-xs tracking-[2px] uppercase text-gold">📩 Invite Friends</div>
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  className="text-[11px] font-bold text-gold hover:text-white transition-colors inline-flex items-center gap-1"
+                >
+                  <ShareActionIcon className="w-3.5 h-3.5" />
+                  Share Invite
+                </button>
+              </div>
               <div className="space-y-2">
-                {[`Share the code ${code} with friends`,`They visit auctionarena.org and enter the code`,'Once ready, admin starts the auction'].map((s,i)=>(
+                {[`Share the code ${code} with friends`,'They open your invite link or enter the code at auctionarena.org','Once ready, admin starts the auction'].map((s,i)=>(
                   <div key={i} className="flex items-start gap-2 text-sm text-muted">
                     <span className="w-5 h-5 rounded-full bg-gold/10 text-gold text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">{i+1}</span>
                     <span style={{color:i===0?'#E8E2D9':'inherit'}}>{i===0?<><strong className="text-gold font-mono">{code}</strong>{' '}</>: null}{i===0?'— '+s.split(' ').slice(4).join(' '):s}</span>
@@ -397,6 +436,15 @@ export default function LobbyPage() {
           </div>
         </div>
       </div>
+
+      <ShareRoomModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        roomCode={code}
+        sport={room?.sport}
+        roomName={room?.room_name}
+        onLog={addLog}
+      />
     </div>
   )
 }

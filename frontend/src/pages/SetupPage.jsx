@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, signOut } from '../lib/supabase'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import { consumePostAuthRoute } from '../lib/roomShare'
 
 const AVATARS = ['🦁','🐯','🦅','🐺','🦊','🐉','⚡','🔥','🏹','🗡️','💎','🚀','🌙','☄️','🌊','🎯','🛡️','⚔️','🔱','👑']
 
@@ -21,7 +22,7 @@ export default function SetupPage() {
     setLoading(true)
     const { data, error } = await supabase.from('users').upsert({ id: user.id, display_name: name.trim(), team_name: team.trim(), avatar_url: av }).select().single()
     if (error) { setErr(error.message); setLoading(false); return }
-    setProfile(data); navigate('/dashboard')
+    setProfile(data); navigate(consumePostAuthRoute('/dashboard'))
   }
 
   // ✅ YEH FUNCTION ADD KIYA HAI - Taki redirect loop na bane

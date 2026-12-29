@@ -1,16 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { exchangeCodeForSessionIfPresent, signInWithGoogle } from '../lib/supabase'
 import { useStore } from '../store'
 import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 import ChristmasLoginView from '../components/christmas/ChristmasLoginView'
+import {
+  consumePostAuthRoute,
+  readPendingJoinCode,
+  sanitizeRoomCode,
+  savePendingJoinCode,
+} from '../lib/roomShare'
 
 export default function LoginPage() {
-  const [code, setCode] = useState('')
+  const [searchParams] = useSearchParams()
+  const initialInviteCode =
+    sanitizeRoomCode(searchParams.get('code')) || readPendingJoinCode()
+  const [code, setCode] = useState(initialInviteCode)
   const [loading, setLoading] = useState(false)
   const { setUser, setProfile } = useStore()
   const navigate = useNavigate()
   const christmas = useChristmasTheme()
+
+  useEffect(() => {
+    const queryCode = sanitizeRoomCode(searchParams.get('code'))
+    if (queryCode) {
+      savePendingJoinCode(queryCode)
+      setCode(queryCode)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     let mounted = true
@@ -23,7 +40,7 @@ export default function LoginPage() {
 
         setUser(session.user)
         setProfile(profile)
-        navigate(profile ? '/dashboard' : '/setup', { replace: true })
+        navigate(profile ? consumePostAuthRoute('/dashboard') : '/setup', { replace: true })
       } catch (error) {
         console.error('Failed to restore session on login page:', error)
       }
@@ -37,12 +54,18 @@ export default function LoginPage() {
   }, [navigate, setProfile, setUser])
 
   const handleGoogle = async () => {
+    const activeCode = sanitizeRoomCode(code)
+    if (activeCode) savePendingJoinCode(activeCode)
     setLoading(true)
     try { await signInWithGoogle() } catch { setLoading(false) }
   }
 
   const handleJoinCode = () => {
-    if (code.length === 6) navigate(`/join?code=${code}`)
+    const activeCode = sanitizeRoomCode(code)
+    if (activeCode) {
+      savePendingJoinCode(activeCode)
+      navigate(`/join?code=${encodeURIComponent(activeCode)}`)
+    }
   }
 
   if (christmas.active) {

@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
 import { openCookieSettings } from '../components/CookieConsentBanner'
+import { consumePostAuthRoute } from '../lib/roomShare'
 
 const SPORTS = [
   { id:'ipl', icon:'🏏', tag:'IPL Cricket', name:'Indian Premier\nLeague', color:'#FF5A00', glow:'rgba(255,90,0,0.15)', border:'rgba(255,90,0,0.3)',
@@ -124,7 +125,7 @@ export default function LandingPage() {
 
         setUser(session.user)
         setProfile(profile)
-        navigate(profile ? '/dashboard' : '/setup', { replace: true })
+        navigate(profile ? consumePostAuthRoute('/dashboard') : '/setup', { replace: true })
       } catch (error) {
         console.error('Failed to restore session on landing page:', error)
       }
