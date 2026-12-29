@@ -42,23 +42,38 @@ test('buildRoomInviteUrl uses https://auctionarena.org with zero sensitive param
 
 test('buildRoomInviteMessage generates dynamic message per sport and room code', () => {
   const ipl = buildRoomInviteMessage({ roomCode: 'TD7NNY', sport: 'ipl' })
+  assert.equal(ipl.includes('\uFFFD'), false)
   assert.match(ipl, /🏏 You're invited to Auction Arena!/)
   assert.match(ipl, /live cricket auction/)
-  assert.match(ipl, /Room Code: TD7NNY/)
-  assert.match(ipl, /https:\/\/auctionarena\.org\/join\?code=TD7NNY/)
+  assert.match(ipl, /🔑 Room Code: TD7NNY/)
+  assert.match(ipl, /🔗 Join Now: https:\/\/auctionarena\.org\/join\?code=TD7NNY/)
+  assert.match(ipl, /Don't miss the action! 🔥/)
+
+  const wa = buildRoomInviteMessage({ roomCode: 'TD7NNY', sport: 'ipl', format: 'whatsapp' })
+  assert.match(wa, /🏏 \*You're invited to Auction Arena!\*/)
+  assert.match(wa, /🔑 \*Room Code:\* TD7NNY/)
+  assert.match(wa, /🔗 \*Join Now:\* https:\/\/auctionarena\.org\/join\?code=TD7NNY/)
+  assert.match(wa, /Don't miss the action! 🔥/)
 
   const legends = buildRoomInviteMessage({ roomCode: 'LG90AB', sport: 'ipl_legends', roomName: 'Sunday Legends' })
   assert.match(legends, /🏆 You're invited to Auction Arena!/)
   assert.match(legends, /Greatest IPL Players/)
   assert.match(legends, /Room: Sunday Legends/)
   assert.match(legends, /Room Code: LG90AB/)
+  assert.equal(legends.includes('\uFFFD'), false)
 })
 
 test('buildShareUrls creates properly encoded links for WhatsApp, Telegram, Facebook, X, SMS and Email', () => {
   const urls = buildShareUrls({ roomCode: 'AX94KL', sport: 'ipl' })
-  assert.ok(urls.whatsapp.startsWith('https://wa.me/?text='))
+  assert.ok(urls.whatsapp.startsWith('https://api.whatsapp.com/send?text='))
+  assert.ok(urls.whatsapp.includes('%F0%9F%8F%8F')) // 🏏 UTF-8 encoded
+  assert.ok(urls.whatsapp.includes('%F0%9F%94%91')) // 🔑 UTF-8 encoded
+  assert.ok(urls.whatsapp.includes('%F0%9F%94%97')) // 🔗 UTF-8 encoded
+  assert.ok(urls.whatsapp.includes('%F0%9F%94%A5')) // 🔥 UTF-8 encoded
   assert.ok(decodeURIComponent(urls.whatsapp).includes('AX94KL'))
   assert.ok(decodeURIComponent(urls.whatsapp).includes('https://auctionarena.org/join?code=AX94KL'))
+  assert.ok(decodeURIComponent(urls.whatsapp).includes('*Room Code:*'))
+  assert.equal(decodeURIComponent(urls.whatsapp).includes('\uFFFD'), false)
 
   assert.ok(urls.telegram.startsWith('https://t.me/share/url?url='))
   assert.ok(decodeURIComponent(urls.telegram).includes('https://auctionarena.org/join?code=AX94KL'))
@@ -68,6 +83,7 @@ test('buildShareUrls creates properly encoded links for WhatsApp, Telegram, Face
   assert.ok(urls.sms.startsWith('sms:?&body='))
   assert.ok(urls.email.startsWith('mailto:?subject='))
   assert.ok(decodeURIComponent(urls.email).includes('Join my Auction Arena room (AX94KL)'))
+  assert.equal(decodeURIComponent(urls.email).includes('*Room Code:*'), false)
 })
 
 test('pending join code persists across auth flow, expires after TTL, and clears on consume', () => {

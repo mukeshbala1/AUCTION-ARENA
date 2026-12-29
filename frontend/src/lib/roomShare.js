@@ -47,35 +47,39 @@ export function getSportInviteDetails(sport) {
   }
 }
 
-export function buildRoomInviteMessage({ roomCode, sport, roomName, inviteUrl }) {
+export function buildRoomInviteMessage({ roomCode, sport, roomName, inviteUrl, format = 'plain' }) {
   const code = sanitizeRoomCode(roomCode)
   const url = inviteUrl || buildRoomInviteUrl(code)
   const { emoji, phrase } = getSportInviteDetails(sport)
   const cleanName = String(roomName || '').trim().slice(0, 60)
-  const roomLine = cleanName ? `\n🏟️ Room: ${cleanName}\n` : ''
+  const bold = (text) => (format === 'whatsapp' ? `*${text}*` : text)
+  const roomLine = cleanName ? `\n${bold('Room:')} ${cleanName}\n` : ''
 
-  return `${emoji} You're invited to Auction Arena!
+  return `${emoji} ${bold("You're invited to Auction Arena!")}
 
 Join my ${phrase}, bid for your favourite players and build your dream team!${roomLine}
-🔑 Room Code: ${code}
+\u{1F511} ${bold('Room Code:')} ${code}
 
-🔗 Join Now: ${url}
+\u{1F517} ${bold('Join Now:')} ${url}
 
-Don't miss the action!`
+Don't miss the action! \u{1F525}`
 }
 
 export function buildShareUrls({ roomCode, sport, roomName, inviteUrl }) {
   const code = sanitizeRoomCode(roomCode)
   const url = inviteUrl || buildRoomInviteUrl(code)
-  const message = buildRoomInviteMessage({ roomCode: code, sport, roomName, inviteUrl: url })
+  const message = buildRoomInviteMessage({ roomCode: code, sport, roomName, inviteUrl: url, format: 'plain' })
+  const whatsappMessage = buildRoomInviteMessage({ roomCode: code, sport, roomName, inviteUrl: url, format: 'whatsapp' })
   const { emoji, phrase } = getSportInviteDetails(sport)
-  const messageWithoutUrl = `${emoji} You're invited to Auction Arena! Join my ${phrase}, bid for your favourite players and build your dream team! Room Code: ${code}`
+  const messageWithoutUrl = `${emoji} You're invited to Auction Arena! Join my ${phrase}, bid for your favourite players and build your dream team! Room Code: ${code} \u{1F525}`
   const emailSubject = `Join my Auction Arena room (${code})`
 
   return {
     message,
+    whatsappMessage,
     emailSubject,
-    whatsapp: `https://wa.me/?text=${encodeURIComponent(message)}`,
+    // api.whatsapp.com avoids wa.me's redirect hop that can replace 4-byte UTF-8 emojis with U+FFFD on desktop clients
+    whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessage)}`,
     telegram: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(messageWithoutUrl)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(messageWithoutUrl)}`,
     x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(messageWithoutUrl)}&url=${encodeURIComponent(url)}`,
