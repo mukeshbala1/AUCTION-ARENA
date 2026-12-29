@@ -47,8 +47,8 @@ test('PDF filenames sanitize special characters cleanly', () => {
 test('getImageCandidates safely extracts inner CDN URL for DDG links and blocks unsafe schemes', () => {
   const ddg = 'https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fdocuments.iplt20.com%2Fipl%2FIPLHeadshot2025%2F2.png&f=1&nofb=1'
   const cands = getImageCandidates(ddg)
-  assert.equal(cands[0], 'https://documents.iplt20.com/ipl/IPLHeadshot2025/2.png')
-  assert.ok(cands[1].includes('duckduckgo.com'))
+  assert.ok(cands[0].includes('duckduckgo.com'))
+  assert.equal(cands[1], 'https://documents.iplt20.com/ipl/IPLHeadshot2025/2.png')
   assert.deepEqual(getImageCandidates('javascript:alert(1)'), [])
   assert.deepEqual(getImageCandidates(''), [])
 })

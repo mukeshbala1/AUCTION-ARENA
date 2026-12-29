@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useStore } from '../store'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import PlayerAvatar from '../components/PlayerAvatar'
+import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
 import {
   computeSquadGrid,
   formatInrPrice,
@@ -21,6 +22,7 @@ export default function ExportPage() {
   const [activeTeam, setActiveTeam] = useState(0)
   const [generating, setGenerating] = useState('') // '' | 'all' | 'mine'
   const [progressText, setProgressText] = useState('')
+  const [progressPct, setProgressPct] = useState(0)
   const [status, setStatus] = useState(null) // { tone: 'success' | 'error', text: string }
 
   useEffect(() => {
@@ -79,21 +81,40 @@ export default function ExportPage() {
     }
   }
 
-  const formatProgress = (p) => {
-    if (!p) return 'Preparing PDF…'
-    if (p.stage === 'images') return `Loading photos (${p.done}/${p.total})…`
-    if (p.stage === 'pages') return `Rendering page ${p.done}/${p.total}…`
-    return 'Preparing PDF…'
+  const updateProgress = (p) => {
+    if (!p) {
+      setProgressText('Preparing PDF…')
+      setProgressPct(5)
+      return
+    }
+    const total = Math.max(1, Number(p.total) || 1)
+    const done = Math.min(total, Math.max(0, Number(p.done) || 0))
+    if (p.stage === 'images') {
+      const pct = Math.min(75, Math.round(5 + (done / total) * 70))
+      setProgressPct(pct)
+      setProgressText(`Loading photos (${done}/${total}) · ${pct}%`)
+      return
+    }
+    if (p.stage === 'pages') {
+      const pct = Math.min(98, Math.round(75 + (done / total) * 23))
+      setProgressPct(pct)
+      setProgressText(`Rendering page ${done}/${total} · ${pct}%`)
+      return
+    }
+    setProgressText('Finalizing PDF…')
+    setProgressPct(99)
   }
 
   const dlAllPdf = async () => {
     if (generating || squads.length === 0) return
     setGenerating('all')
+    setProgressPct(5)
     setProgressText('Preparing PDF…')
     setStatus(null)
     try {
       const { downloadAllTeamsPdf } = await import('../lib/squadPdfExport')
-      const res = await downloadAllTeamsPdf(squads, code, (p) => setProgressText(formatProgress(p)))
+      const res = await downloadAllTeamsPdf(squads, code, updateProgress)
+      setProgressPct(100)
       const mb = (res.bytes / (1024 * 1024)).toFixed(2)
       setStatus({
         tone: 'success',
@@ -107,17 +128,20 @@ export default function ExportPage() {
     } finally {
       setGenerating('')
       setProgressText('')
+      setProgressPct(0)
     }
   }
 
   const dlMyPdf = async () => {
     if (generating || !mySquad) return
     setGenerating('mine')
+    setProgressPct(5)
     setProgressText('Preparing PDF…')
     setStatus(null)
     try {
       const { downloadMyTeamPdf } = await import('../lib/squadPdfExport')
-      const res = await downloadMyTeamPdf(mySquad, code, (p) => setProgressText(formatProgress(p)))
+      const res = await downloadMyTeamPdf(mySquad, code, updateProgress)
+      setProgressPct(100)
       const mb = (res.bytes / (1024 * 1024)).toFixed(2)
       setStatus({
         tone: 'success',
@@ -131,6 +155,7 @@ export default function ExportPage() {
     } finally {
       setGenerating('')
       setProgressText('')
+      setProgressPct(0)
     }
   }
 
@@ -171,6 +196,7 @@ export default function ExportPage() {
   const previewPlayers = squad?.players || []
   const previewGrid = computeSquadGrid(previewPlayers.length)
   const previewSpentLakhs = previewPlayers.reduce((sum, p) => sum + (Number(p?.price_paid_lakhs) || 0), 0)
+  const roomAttributions = getPhotoAttributionsForPlayers(squads.flatMap((s) => s.players || []))
 
   return (
     <div className="min-h-screen bg-bg relative overflow-x-hidden">
@@ -336,6 +362,36 @@ export default function ExportPage() {
           </div>
         </div>
 
+        {/* PDF GENERATION PROGRESS */}
+        {generating && (
+          <div
+            className="mb-6 p-4 rounded-xl"
+            style={{ background: 'rgba(242,166,35,0.08)', border: '0.5px solid rgba(242,166,35,0.3)' }}
+          >
+            <div className="flex items-center justify-between gap-3 text-xs font-semibold mb-2">
+              <span className="text-gold">{progressText || 'Preparing PDF…'}</span>
+              <span className="font-mono text-white/80">{progressPct}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="PDF export progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressPct}
+              className="w-full h-2 rounded-full overflow-hidden"
+              style={{ background: 'rgba(255,255,255,0.08)' }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-200"
+                style={{ width: `${Math.max(4, progressPct)}%`, background: 'linear-gradient(90deg, #F2A623, #4CAF7D)' }}
+              />
+            </div>
+            <p className="text-[11px] text-muted mt-2">
+              Large exports (up to 10 teams × 25 players) embed every photo offline — please keep this tab open until download finishes.
+            </p>
+          </div>
+        )}
+
         {/* STATUS FEEDBACK */}
         {status && (
           <div
@@ -434,6 +490,7 @@ export default function ExportPage() {
                     >
                       <div className="relative w-full shrink-0 overflow-hidden rounded-lg mb-2.5" style={{ aspectRatio: '1 / 1' }}>
                         <PlayerAvatar
+                          player={p}
                           src={p.photo_url}
                           alt={p.name}
                           className="!absolute inset-0 w-full h-full rounded-lg"
@@ -476,6 +533,25 @@ export default function ExportPage() {
           <p className="text-muted text-[11px] mt-3 leading-relaxed">
             PDF embeds player photographs offline with clean vector overseas badges and crisp Indian currency formatting (<strong className="text-white">₹75 L, ₹2.25 Cr, ₹11.00 Cr</strong>). Each team fits on exactly one A4 landscape page.
           </p>
+          {roomAttributions.length > 0 && (
+            <div className="mt-3 text-[11px] text-muted leading-relaxed">
+              <span className="text-white/80 font-semibold">Photo credits: </span>
+              {roomAttributions.map((attr, idx) => (
+                <span key={attr.sourceUrl}>
+                  {idx > 0 && ' · '}
+                  {attr.playerName} by {attr.creator} (
+                  <a href={attr.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                    {attr.sourceLabel}
+                  </a>
+                  ,{' '}
+                  <a href={attr.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                    {attr.licenseLabel}
+                  </a>
+                  , {attr.modifications})
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

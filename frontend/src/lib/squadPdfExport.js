@@ -1,10 +1,17 @@
+import { API_BASE_URL } from './config'
+import {
+  cleanImageUrl,
+  getPhotoAttributionsForPlayers,
+  getPlayerImageCandidates,
+  isValidLoadedImageDimensions,
+  resolvePlayerPhoto,
+} from './playerImageResolver'
 import {
   assemblePdfFromJpegPages,
   buildAllTeamsPdfFilename,
   buildMyTeamPdfFilename,
   computeSquadGrid,
   formatInrPrice,
-  getImageCandidates,
   getRoleColors,
   normalizeRoleCode,
 } from './squadDisplay'
@@ -12,7 +19,7 @@ import {
 // A4 landscape @ ~205 DPI — razor-sharp on screen and print while staying compact.
 const PAGE_W = 2400
 const PAGE_H = 1697
-const IMAGE_TIMEOUT_MS = 6000
+const IMAGE_TIMEOUT_MS = 8000
 const IMAGE_CONCURRENCY = 6
 const JPEG_QUALITY = 0.84
 
@@ -22,7 +29,7 @@ function decodeBlobToImage(blob) {
     const img = new Image()
     img.onload = () => {
       URL.revokeObjectURL(objUrl)
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img)
+      if (isValidLoadedImageDimensions(img.naturalWidth, img.naturalHeight)) resolve(img)
       else resolve(null)
     }
     img.onerror = () => {
@@ -49,10 +56,10 @@ async function loadSingleImage(url, timeoutMs = IMAGE_TIMEOUT_MS) {
       })
       clearTimeout(timer)
       if (!res.ok) return null
-      const ct = res.headers.get('content-type') || ''
-      if (ct && !ct.startsWith('image/')) return null
+      const ct = String(res.headers.get('content-type') || '').toLowerCase()
+      if (ct && (!ct.startsWith('image/') || ct.includes('svg'))) return null
       const blob = await res.blob()
-      if (!blob || blob.size === 0) return null
+      if (!blob || blob.size < 400) return null
       return await decodeBlobToImage(blob)
     } catch {
       clearTimeout(timer)
@@ -74,22 +81,27 @@ async function loadSingleImage(url, timeoutMs = IMAGE_TIMEOUT_MS) {
       resolve(result)
     }
     const timer = setTimeout(() => finish(null), timeoutMs)
-    img.onload = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null)
+    img.onload = () =>
+      finish(isValidLoadedImageDimensions(img.naturalWidth, img.naturalHeight) ? img : null)
     img.onerror = () => finish(null)
     img.src = url
   })
 }
 
-async function fetchCorsImageCached(rawUrl, cache) {
-  const candidates = getImageCandidates(rawUrl)
-  if (candidates.length === 0) return null
-  const cacheKey = candidates[0]
+function getCacheKeyForPlayer(player, photoMap) {
+  const resolved = resolvePlayerPhoto(player, photoMap)
+  return cleanImageUrl(resolved) || ''
+}
+
+async function fetchCorsImageCached(rawUrl, cache, apiBaseUrl = API_BASE_URL) {
+  const cacheKey = cleanImageUrl(rawUrl)
+  if (!cacheKey) return null
   if (cache.has(cacheKey)) return cache.get(cacheKey)
 
+  const candidates = getPlayerImageCandidates(rawUrl, { mode: 'pdf', apiBaseUrl })
   for (const url of candidates) {
     const img = await loadSingleImage(url)
     if (img) {
-      // Quick taint check: draw onto a 1×1 canvas only if not already verified
       cache.set(cacheKey, img)
       return img
     }
@@ -98,16 +110,16 @@ async function fetchCorsImageCached(rawUrl, cache) {
   return null
 }
 
-async function preloadSquadImages(squads, cache, onProgress) {
+async function preloadSquadImages(squads, cache, onProgress, apiBaseUrl = API_BASE_URL, photoMap = null) {
   const uniqueUrls = []
   const seen = new Set()
   for (const sq of squads) {
     for (const p of sq.players || []) {
-      const cands = getImageCandidates(p?.photo_url)
-      if (!cands.length) continue
-      if (!seen.has(cands[0]) && !cache.has(cands[0])) {
-        seen.add(cands[0])
-        uniqueUrls.push(p.photo_url)
+      const resolved = getCacheKeyForPlayer(p, photoMap)
+      if (!resolved) continue
+      if (!seen.has(resolved) && !cache.has(resolved)) {
+        seen.add(resolved)
+        uniqueUrls.push(resolved)
       }
     }
   }
@@ -117,7 +129,7 @@ async function preloadSquadImages(squads, cache, onProgress) {
   const workers = Array.from({ length: Math.min(IMAGE_CONCURRENCY, uniqueUrls.length) }, async () => {
     while (cursor < uniqueUrls.length) {
       const url = uniqueUrls[cursor++]
-      await fetchCorsImageCached(url, cache)
+      await fetchCorsImageCached(url, cache, apiBaseUrl)
       completed++
       onProgress?.({ stage: 'images', done: completed, total: uniqueUrls.length })
     }
@@ -243,7 +255,7 @@ function wrapTextTwoLines(ctx, text, maxWidth) {
   return [line1, line2]
 }
 
-function drawTeamPageCanvas({ squad, pageIndex, totalPages, roomCode, imageCache }) {
+function drawTeamPageCanvas({ squad, pageIndex, totalPages, roomCode, imageCache, photoMap = null }) {
   const canvas = document.createElement('canvas')
   canvas.width = PAGE_W
   canvas.height = PAGE_H
@@ -420,8 +432,8 @@ function drawTeamPageCanvas({ squad, pageIndex, totalPages, roomCode, imageCache
       ctx.save()
       drawRoundedRect(ctx, photoX, photoY, photoW, photoH, Math.max(8, cardRadius * 0.7))
       ctx.clip()
-      const cands = getImageCandidates(player?.photo_url)
-      const img = cands.length ? imageCache.get(cands[0]) : null
+      const cacheKey = getCacheKeyForPlayer(player, photoMap)
+      const img = cacheKey ? imageCache.get(cacheKey) : null
       drawCoverImage(ctx, img, photoX, photoY, photoW, photoH)
       ctx.restore()
 
@@ -508,6 +520,24 @@ function drawTeamPageCanvas({ squad, pageIndex, totalPages, roomCode, imageCache
   ctx.fillStyle = '#94A3B8'
   ctx.fillText('auctionarena.org', padX, PAGE_H - footerH / 2)
 
+  // Compact CC image attribution centered cleanly inside the existing footer (zero extra pages).
+  const pageCredits = getPhotoAttributionsForPlayers(players)
+  if (pageCredits.length > 0) {
+    const creditText = pageCredits
+      .map((c) => `${c.playerName}: ${c.creator} (${c.sourceLabel}, ${c.licenseLabel}, cropped/resized)`)
+      .join('  |  ')
+    ctx.textAlign = 'center'
+    let creditFontSize = 14
+    const maxCreditW = PAGE_W - padX * 2 - 420
+    ctx.font = `500 ${creditFontSize}px "DM Sans", system-ui, sans-serif`
+    while (ctx.measureText(`Photo credit — ${creditText}`).width > maxCreditW && creditFontSize > 10) {
+      creditFontSize -= 1
+      ctx.font = `500 ${creditFontSize}px "DM Sans", system-ui, sans-serif`
+    }
+    ctx.fillStyle = '#64748B'
+    ctx.fillText(`Photo credit — ${creditText}`, PAGE_W / 2, PAGE_H - footerH / 2)
+  }
+
   ctx.textAlign = 'right'
   ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace'
   ctx.fillStyle = '#64748B'
@@ -537,10 +567,13 @@ async function canvasToJpegBytes(canvas, quality = JPEG_QUALITY) {
   })
 }
 
-async function generateSquadPdfBytes(squads, roomCode, onProgress) {
+async function generateSquadPdfBytes(squads, roomCode, onProgress, options = {}) {
   if (!Array.isArray(squads) || squads.length === 0) {
     throw new Error('No team squads available to export.')
   }
+  const apiBaseUrl = options.apiBaseUrl ?? API_BASE_URL
+  const photoMap = options.photoMap ?? null
+
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))])
@@ -548,7 +581,7 @@ async function generateSquadPdfBytes(squads, roomCode, onProgress) {
   }
 
   const imageCache = new Map()
-  await preloadSquadImages(squads, imageCache, onProgress)
+  await preloadSquadImages(squads, imageCache, onProgress, apiBaseUrl, photoMap)
 
   const pages = []
   for (let i = 0; i < squads.length; i++) {
@@ -559,6 +592,7 @@ async function generateSquadPdfBytes(squads, roomCode, onProgress) {
       totalPages: squads.length,
       roomCode,
       imageCache,
+      photoMap,
     })
     let jpegBytes
     try {
@@ -572,6 +606,7 @@ async function generateSquadPdfBytes(squads, roomCode, onProgress) {
         totalPages: squads.length,
         roomCode,
         imageCache: emptyCache,
+        photoMap,
       })
       jpegBytes = await canvasToJpegBytes(cleanCanvas)
     }
@@ -599,16 +634,16 @@ function triggerBlobDownload(bytes, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
-export async function downloadAllTeamsPdf(squads, roomCode, onProgress) {
-  const pdfBytes = await generateSquadPdfBytes(squads, roomCode, onProgress)
+export async function downloadAllTeamsPdf(squads, roomCode, onProgress, options) {
+  const pdfBytes = await generateSquadPdfBytes(squads, roomCode, onProgress, options)
   const filename = buildAllTeamsPdfFilename(roomCode)
   triggerBlobDownload(pdfBytes, filename)
   return { filename, pages: squads.length, bytes: pdfBytes.byteLength }
 }
 
-export async function downloadMyTeamPdf(squad, roomCode, onProgress) {
+export async function downloadMyTeamPdf(squad, roomCode, onProgress, options) {
   if (!squad) throw new Error('No team linked to your account in this room.')
-  const pdfBytes = await generateSquadPdfBytes([squad], roomCode, onProgress)
+  const pdfBytes = await generateSquadPdfBytes([squad], roomCode, onProgress, options)
   const filename = buildMyTeamPdfFilename(squad.team_name, roomCode)
   triggerBlobDownload(pdfBytes, filename)
   return { filename, pages: 1, bytes: pdfBytes.byteLength }

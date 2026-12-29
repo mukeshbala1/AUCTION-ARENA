@@ -9,6 +9,7 @@ import { useStore } from '../store'
 import { setMuted, primeAnnouncements, announcePlayer, announceBid, announceMyBid, announceSkip, announceSold, announceUnsold, announcePhase, stopAnnouncements } from '../lib/voice'
 import { createBidRequestId, isValidIncrement, mergeBidHistory } from '../lib/bidRules'
 import AuctionStatusBanner from '../components/AuctionStatusBanner'
+import PlayerAvatar from '../components/PlayerAvatar'
 import useAuctionConnectionStatus from '../hooks/useAuctionConnectionStatus'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import SantaSleighAnimation from '../components/christmas/SantaSleighAnimation'
@@ -880,12 +881,16 @@ export default function AuctionPage() {
       </div>
       <div className={`${compact?'w-16 h-16':'w-20 h-20'} rounded-full flex items-center justify-center text-3xl mb-3 relative flex-shrink-0`}
            style={{background:'linear-gradient(135deg,#1a2535,#2a1a2a)',border:`2.5px solid ${rc.b}`,boxShadow:`0 0 35px ${rc.bg}`}}>
-        {player.photo_url && (
-          <img src={player.photo_url} alt={player.name} className="w-full h-full rounded-full object-cover"
-               onError={e=>{ e.target.style.display='none'; if(e.target.nextSibling) e.target.nextSibling.style.display='block' }}/>
-        )}
-        <span style={{display:player.photo_url?'none':'block'}}>{sportIcon}</span>
-        <span className="absolute -bottom-1 -right-1 text-sm"
+        <PlayerAvatar
+          player={player}
+          src={player.photo_url}
+          alt={player.name}
+          loading="eager"
+          className="w-full h-full rounded-full"
+          style={{background:'transparent'}}
+          fallback={<span>{sportIcon}</span>}
+        />
+        <span className="absolute -bottom-1 -right-1 text-sm z-10"
               style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
       </div>
       <h2 className={`font-bebas ${compact?'text-2xl':'text-3xl'} tracking-[3px] leading-none mb-1`}>{player.name}{player.is_overseas ? ' ✈️' : ''}</h2>
@@ -1058,12 +1063,16 @@ export default function AuctionPage() {
                     <div className="flex items-center gap-3 p-3 rounded-2xl mb-1 anim-1" style={{background:'rgba(255,255,255,0.02)', border:'0.5px solid rgba(255,255,255,0.08)'}}>
                       <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl flex-shrink-0 relative"
                            style={{background:'linear-gradient(135deg,#1a2535,#2a1a2a)', border:`2px solid ${rc.b}`, boxShadow:`0 0 15px ${rc.bg}`}}>
-                        {player.photo_url && (
-                          <img src={player.photo_url} alt={player.name} className="w-full h-full rounded-full object-cover"
-                               onError={e=>{ e.target.style.display='none'; if(e.target.nextSibling) e.target.nextSibling.style.display='block' }}/>
-                        )}
-                        <span style={{display:player.photo_url?'none':'block'}}>{sportIcon}</span>
-                        <span className="absolute -bottom-1 -right-1 text-[10px]" style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
+                        <PlayerAvatar
+                          player={player}
+                          src={player.photo_url}
+                          alt={player.name}
+                          loading="eager"
+                          className="w-full h-full rounded-full"
+                          style={{background:'transparent'}}
+                          fallback={<span>{sportIcon}</span>}
+                        />
+                        <span className="absolute -bottom-1 -right-1 text-[10px] z-10" style={{background:'#13131f',borderRadius:'50%',padding:'2px'}}>{FLAGS[player.country]||'🌍'}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[9px] tracking-[2px] uppercase text-muted mb-0.5">Lot #{lotNum}</div>

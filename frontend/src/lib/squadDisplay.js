@@ -1,5 +1,15 @@
 // Shared pure helpers for Visual Squad PDF Export & Analysis player cards.
 // Zero browser-only dependencies at top level so everything is unit-testable in Node.
+export {
+  cleanImageUrl,
+  getImageCandidates,
+  getPlayerImageCandidates,
+  buildPlayerPhotoMap,
+  resolvePlayerPhoto,
+  isPlaceholderOrLogoUrl,
+  isValidLoadedImageDimensions,
+  MIN_VALID_IMAGE_PX,
+} from './playerImageResolver.js'
 
 export function formatInrPrice(lakhs) {
   const value = Number(lakhs)
@@ -69,76 +79,6 @@ export function buildMyTeamPdfFilename(teamName, roomCode) {
   const team = sanitizePdfFilenamePart(teamName, 'MyTeam')
   const code = sanitizePdfFilenamePart(String(roomCode || '').toUpperCase(), 'ROOM')
   return `AuctionArena_${team}_${code}.pdf`
-}
-
-export function cleanImageUrl(rawUrl) {
-  const raw = String(rawUrl || '').trim().replace(/\$0$/, '')
-  if (!raw) return ''
-  try {
-    const parsed = new URL(raw)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
-    return parsed.href
-  } catch {
-    return ''
-  }
-}
-
-export function getImageCandidates(rawUrl) {
-  const primary = cleanImageUrl(rawUrl)
-  if (!primary) return []
-  const candidates = []
-  try {
-    const parsed = new URL(primary)
-    // For DDG-wrapped URLs, keep the inner origin CDN as a clean CORS fallback (never modifies DB/CSV URLs).
-    if (parsed.hostname.includes('duckduckgo.com') && parsed.searchParams.get('u')) {
-      const inner = cleanImageUrl(parsed.searchParams.get('u'))
-      if (inner && inner !== primary) candidates.push(inner)
-    }
-  } catch {
-    // ignore malformed URL
-  }
-  if (!candidates.includes(primary)) candidates.push(primary)
-  return candidates
-}
-
-function normalizeNameKey(name) {
-  return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
-
-export function buildPlayerPhotoMap(players = []) {
-  const byId = new Map()
-  const byNameRole = new Map()
-  for (const p of players) {
-    if (!p) continue
-    const url = cleanImageUrl(p.photo_url)
-    if (!url) continue
-    if (p.id && !byId.has(String(p.id))) {
-      byId.set(String(p.id), url)
-    }
-    const nameKey = normalizeNameKey(p.name)
-    const roleCode = normalizeRoleCode(p.role)
-    if (nameKey) {
-      const nrKey = `${nameKey}::${roleCode}`
-      if (!byNameRole.has(nrKey)) byNameRole.set(nrKey, url)
-    }
-  }
-  return { byId, byNameRole }
-}
-
-export function resolvePlayerPhoto(player, photoMap) {
-  if (!player) return ''
-  const direct = cleanImageUrl(player.photo_url)
-  if (direct) return direct
-  if (!photoMap) return ''
-  if (player.id && photoMap.byId?.has(String(player.id))) {
-    return photoMap.byId.get(String(player.id))
-  }
-  const nameKey = normalizeNameKey(player.name)
-  const roleCode = normalizeRoleCode(player.role)
-  if (nameKey && photoMap.byNameRole?.has(`${nameKey}::${roleCode}`)) {
-    return photoMap.byNameRole.get(`${nameKey}::${roleCode}`)
-  }
-  return ''
 }
 
 // ── Minimal Pure-JS Binary PDF 1.4 Writer (A4 Landscape, 1 JPEG XObject per page) ──

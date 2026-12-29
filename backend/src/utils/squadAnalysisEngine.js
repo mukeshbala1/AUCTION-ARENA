@@ -853,7 +853,13 @@ function computeSpecialAwards(rankedTeams = [], allScoredPlayers = [], openerMet
       : { key, title, status: 'unavailable', winner: null, reason: unavailableReason }
 
   const dreamXI = selectBestPlayingXI(withTeam, { maxOverseas: 4, openerMetadataAvailable }).xi.map((p) => ({
-    name: p.name, team_name: p.team_name, role: p.role, is_overseas: Boolean(p.is_overseas), score: p.player_score,
+    id: p.id || null,
+    name: p.name,
+    team_name: p.team_name,
+    role: p.role,
+    is_overseas: Boolean(p.is_overseas),
+    photo_url: p.photo_url || null,
+    score: p.player_score,
   }))
 
   const batAvgByTeam = [...rankedTeams].sort((a, b) => b.unit_scores.batting - a.unit_scores.batting)
@@ -1016,6 +1022,7 @@ function buildDeterministicAnalysis(room, squads = [], referencePool = null) {
     if (weaknesses.length === 0) weaknesses.push('Marginal gap in peak depth versus top contender')
 
     const cleanPlayer = (p) => ({
+      id: p.id || null,
       name: p.name,
       role: p.role,
       country: p.country,

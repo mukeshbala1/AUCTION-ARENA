@@ -112,8 +112,11 @@ app.get('/', (_req, res) => {
 
 app.get('/ping', (_req, res) => res.json({ ok: true, ts: Date.now() }))
 
-app.use('/api/rooms',    require('./src/routes/rooms')(supabase, requireHttpUser))
-app.use('/api/analysis', require('./src/routes/analysis')(supabase))
+const { createImageProxyRouter } = require('./src/routes/imageProxy')
+
+app.use('/api/rooms',       require('./src/routes/rooms')(supabase, requireHttpUser))
+app.use('/api/analysis',    require('./src/routes/analysis')(supabase))
+app.use('/api/image-proxy', createImageProxyRouter())
 
 app.post('/api/admin/login-reminders/run', async (req, res) => {
   const cronSecret = process.env.CRON_SECRET

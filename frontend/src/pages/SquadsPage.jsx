@@ -4,6 +4,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { getPlayerEmbed } from '../lib/auctionModes'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import PlayerAvatar from '../components/PlayerAvatar'
+import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
 
 const SPORT_COLOR = { ipl:'#F2A623', ipl_legends:'#F5C451', football:'#4CAF7D', kabaddi:'#D85A30' }
 const TC = ['#F2A623','#D85A30','#4CAF7D','#6495ED','#B57CF5','#4ECDC4','#FF6B6B','#FFE66D','#A8DADC','#F72585']
@@ -204,7 +206,14 @@ export default function SquadsPage() {
                             <div key={pick.id} className="flex items-center gap-3 px-4 py-2.5 transition-colors" style={{borderBottom:j<picksInRound.length-1?'0.5px solid rgba(255,255,255,0.04)':'none'}}
                                  onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,0.03)'}
                                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                              <span className="text-xs w-5 flex-shrink-0">{roleIcon(pick.player?.role)}</span>
+                              <PlayerAvatar
+                                player={pick.player}
+                                src={pick.player?.photo_url}
+                                alt={pick.player?.name || 'Player'}
+                                className="w-7 h-7 rounded-full flex-shrink-0"
+                                style={{border:'0.5px solid rgba(242,166,35,0.28)'}}
+                              />
+                              <span className="text-xs w-5 flex-shrink-0" title={pick.player?.role}>{roleIcon(pick.player?.role)}</span>
                               <span className="text-sm flex-1 min-w-0 truncate">{pick.player?.name}{pick.player?.is_overseas ? ' ✈️' : ''}</span>
                               <span className="text-base flex-shrink-0">{FLAGS[pick.player?.country]||'🌍'}</span>
                               <span className="text-[10px] px-1.5 py-0.5 rounded flex-shrink-0" style={{background:'rgba(255,255,255,0.06)',color:'#7A7870'}}>
@@ -242,6 +251,29 @@ export default function SquadsPage() {
             )
           })}
         </div>
+        {(() => {
+          const attrs = getPhotoAttributionsForPlayers(squads.flatMap((sq) => (sq.players || []).map((pick) => pick.player).filter(Boolean)))
+          if (!attrs.length) return null
+          return (
+            <div className="mt-8 text-[11px] text-muted leading-relaxed">
+              <span className="text-white/80 font-semibold">Photo credits: </span>
+              {attrs.map((attr, idx) => (
+                <span key={attr.sourceUrl}>
+                  {idx > 0 && ' · '}
+                  {attr.playerName} by {attr.creator} (
+                  <a href={attr.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                    {attr.sourceLabel}
+                  </a>
+                  ,{' '}
+                  <a href={attr.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                    {attr.licenseLabel}
+                  </a>
+                  , {attr.modifications})
+                </span>
+              ))}
+            </div>
+          )
+        })()}
       </div>
     </div>
   )

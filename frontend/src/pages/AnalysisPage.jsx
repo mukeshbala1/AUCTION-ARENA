@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../lib/config'
 import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
 import PlayerAvatar from '../components/PlayerAvatar'
 import { buildPlayerPhotoMap, resolvePlayerPhoto } from '../lib/squadDisplay'
+import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
 
 const STEPS = ['Parsing all squad data and player statistics…','Evaluating batting depth and opening combinations…','Scoring bowling attack — pace, spin, powerplay, death…','Analysing overseas slot optimization and budget efficiency…','Ranking all teams and generating written insights…']
 const fmt = l => l>=100?`₹${(l/100).toFixed(0)} Cr`:`${l} L`
@@ -787,6 +788,33 @@ export default function AnalysisPage() {
                   {analysis.enrichment_attribution}
                 </div>
               )}
+              {(() => {
+                const allXiPlayers = [
+                  ...(analysis?.awards?.find((a) => a.key === 'dream_playing_xi')?.players || []),
+                  ...visibleTeams.flatMap((t) => t.best_xi_players || []),
+                ]
+                const attrs = getPhotoAttributionsForPlayers(allXiPlayers)
+                if (!attrs.length) return null
+                return (
+                  <div className="text-[10px] text-muted max-w-2xl mx-auto leading-relaxed">
+                    <span className="text-white/80 font-semibold">Photo credits: </span>
+                    {attrs.map((attr, idx) => (
+                      <span key={attr.sourceUrl}>
+                        {idx > 0 && ' · '}
+                        {attr.playerName} by {attr.creator} (
+                        <a href={attr.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                          {attr.sourceLabel}
+                        </a>
+                        ,{' '}
+                        <a href={attr.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">
+                          {attr.licenseLabel}
+                        </a>
+                        , {attr.modifications})
+                      </span>
+                    ))}
+                  </div>
+                )
+              })()}
             </div>
           </div>
         )}
