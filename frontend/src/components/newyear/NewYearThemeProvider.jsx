@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
+  clearSessionNewYearPreview,
   evaluateNewYearTheme,
   getNextNewYearTransitionMs,
   isNewYearEmergencyDisabled,
   readDevNewYearPreview,
+  readSessionNewYearPreview,
   writeDevNewYearPreview,
 } from '../../lib/newYearSchedule'
 import NewYearDecorations from './NewYearDecorations'
@@ -19,8 +22,10 @@ const NewYearThemeContext = createContext({
   mode: 'off',
   themeId: 'normal',
   isPreview: false,
+  isSessionPreview: false,
   isEmergencyDisabled: false,
   setPreviewMode: () => {},
+  exitSessionPreview: () => {},
 })
 
 export function useNewYearTheme() {
@@ -37,9 +42,13 @@ function ensureNewYearFontsLoaded() {
 }
 
 export default function NewYearThemeProvider({ children }) {
+  const { pathname } = useLocation()
   const allowPreview = Boolean(import.meta.env?.DEV)
   const [previewMode, setPreviewModeState] = useState(() =>
     allowPreview ? readDevNewYearPreview() : null
+  )
+  const [sessionPreviewActive, setSessionPreviewActive] = useState(() =>
+    readSessionNewYearPreview()
   )
   const [cssReady, setCssReady] = useState(false)
   const [themeState, setThemeState] = useState(() =>
@@ -48,17 +57,21 @@ export default function NewYearThemeProvider({ children }) {
       emergencyDisabled: isNewYearEmergencyDisabled(),
       previewMode: allowPreview ? readDevNewYearPreview() : null,
       allowPreview,
+      sessionPreviewActive: readSessionNewYearPreview(),
     })
   )
 
   const recompute = useCallback(
-    (overridePreview) => {
+    (overridePreview, overrideSession) => {
       const nextPreview = overridePreview !== undefined ? overridePreview : previewMode
+      const nextSession =
+        overrideSession !== undefined ? overrideSession : sessionPreviewActive
       const next = evaluateNewYearTheme({
         now: Date.now(),
         emergencyDisabled: isNewYearEmergencyDisabled(),
         previewMode: nextPreview,
         allowPreview,
+        sessionPreviewActive: nextSession,
       })
       setThemeState((prev) => {
         if (
@@ -66,6 +79,7 @@ export default function NewYearThemeProvider({ children }) {
           prev.mode === next.mode &&
           prev.themeId === next.themeId &&
           prev.isPreview === next.isPreview &&
+          prev.isSessionPreview === next.isSessionPreview &&
           prev.isEmergencyDisabled === next.isEmergencyDisabled &&
           prev.istDateKey === next.istDateKey
         ) {
@@ -74,7 +88,7 @@ export default function NewYearThemeProvider({ children }) {
         return next
       })
     },
-    [allowPreview, previewMode]
+    [allowPreview, previewMode, sessionPreviewActive]
   )
 
   const setPreviewMode = useCallback(
@@ -87,6 +101,12 @@ export default function NewYearThemeProvider({ children }) {
     },
     [allowPreview, recompute]
   )
+
+  const exitSessionPreview = useCallback(() => {
+    clearSessionNewYearPreview()
+    setSessionPreviewActive(false)
+    recompute(undefined, false)
+  }, [recompute])
 
   // Lazy-load New Year 2027 CSS & Google Fonts ONLY when active — normal UI pays 0 bytes.
   useEffect(() => {
@@ -157,14 +177,48 @@ export default function NewYearThemeProvider({ children }) {
       ...themeState,
       cssReady,
       setPreviewMode,
+      exitSessionPreview,
     }),
-    [themeState, cssReady, setPreviewMode]
+    [themeState, cssReady, setPreviewMode, exitSessionPreview]
   )
+
+  const isLiveAuction =
+    pathname.startsWith('/auction/') || pathname.startsWith('/reauction/')
 
   return (
     <NewYearThemeContext.Provider value={value}>
       {children}
       {themeState.active && <NewYearDecorations />}
+      {themeState.isSessionPreview && !allowPreview && (
+        <div
+          className={`fixed z-[95] flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-2xl ${
+            isLiveAuction ? 'bottom-16 left-2 sm:bottom-3 sm:left-3' : 'bottom-3 left-3'
+          }`}
+          style={{
+            background: 'rgba(8, 13, 34, 0.94)',
+            border: '1px solid rgba(242, 210, 139, 0.5)',
+            color: '#F8FAFC',
+            backdropFilter: 'blur(12px)',
+          }}
+          role="region"
+          aria-label="New Year 2027 private preview controls"
+        >
+          <span className="whitespace-nowrap" style={{ color: '#F2D28B' }}>
+            ✦ NY 2027 Preview
+          </span>
+          <button
+            type="button"
+            onClick={exitSessionPreview}
+            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap"
+            style={{
+              background: 'linear-gradient(135deg, #F2D28B, #E7B95D)',
+              color: '#050918',
+            }}
+          >
+            Exit Preview
+          </button>
+        </div>
+      )}
       {allowPreview && (
         <div
           className="fixed bottom-3 right-3 z-[95] flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-bold shadow-2xl"

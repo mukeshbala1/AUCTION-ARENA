@@ -9,6 +9,11 @@ export const NEW_YEAR_END_ISO = '2027-01-04T00:00:00+05:30'
 export const NEW_YEAR_START_MS = Date.parse(NEW_YEAR_START_ISO)
 export const NEW_YEAR_END_MS = Date.parse(NEW_YEAR_END_ISO)
 
+// Private browser-session-only preview parameter (never affects other users, crawlers, or SEO).
+export const SESSION_PREVIEW_QUERY_KEY = 'ny2027_preview'
+export const SESSION_PREVIEW_STORAGE_KEY = 'aa_ny2027_session_preview'
+export const SESSION_PREVIEW_TOKEN = 'aa27-8f4e2c9b'
+
 const istFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: NEW_YEAR_TIMEZONE,
   year: 'numeric',
@@ -52,6 +57,7 @@ export function evaluateNewYearTheme({
   emergencyDisabled = false,
   previewMode = null,
   allowPreview = false,
+  sessionPreviewActive = false,
 } = {}) {
   const timestamp = now instanceof Date ? now.getTime() : Number(now)
   const ist = getNewYearIstParts(timestamp)
@@ -65,6 +71,7 @@ export function evaluateNewYearTheme({
       istDateKey: ist.dateKey,
       isEmergencyDisabled: true,
       isPreview: false,
+      isSessionPreview: false,
     }
   }
 
@@ -78,6 +85,20 @@ export function evaluateNewYearTheme({
       istDateKey: ist.dateKey,
       isEmergencyDisabled: false,
       isPreview: true,
+      isSessionPreview: false,
+    }
+  }
+
+  if (sessionPreviewActive) {
+    return {
+      active: true,
+      mode: 'active',
+      themeId: 'newyear-2027',
+      istHour: ist.hour,
+      istDateKey: ist.dateKey,
+      isEmergencyDisabled: false,
+      isPreview: true,
+      isSessionPreview: true,
     }
   }
 
@@ -90,6 +111,7 @@ export function evaluateNewYearTheme({
     istDateKey: ist.dateKey,
     isEmergencyDisabled: false,
     isPreview: false,
+    isSessionPreview: false,
   }
 }
 
@@ -134,6 +156,39 @@ export function writeDevNewYearPreview(mode) {
     } else {
       window.localStorage?.removeItem('aa_newyear_preview')
     }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+// Reads private production preview query param into tab-scoped sessionStorage and cleans the URL.
+export function readSessionNewYearPreview() {
+  if (typeof window === 'undefined') return false
+  try {
+    const url = new URL(window.location.href)
+    const token = url.searchParams.get(SESSION_PREVIEW_QUERY_KEY)
+    if (token === 'exit' || token === 'off' || token === '0') {
+      window.sessionStorage?.removeItem(SESSION_PREVIEW_STORAGE_KEY)
+      url.searchParams.delete(SESSION_PREVIEW_QUERY_KEY)
+      window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`)
+      return false
+    }
+    if (token === SESSION_PREVIEW_TOKEN) {
+      window.sessionStorage?.setItem(SESSION_PREVIEW_STORAGE_KEY, 'on')
+      url.searchParams.delete(SESSION_PREVIEW_QUERY_KEY)
+      window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`)
+      return true
+    }
+    return window.sessionStorage?.getItem(SESSION_PREVIEW_STORAGE_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function clearSessionNewYearPreview() {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage?.removeItem(SESSION_PREVIEW_STORAGE_KEY)
   } catch {
     // Ignore storage access errors
   }
