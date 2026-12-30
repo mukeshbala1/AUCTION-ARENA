@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import { openCookieSettings } from '../components/CookieConsentBanner'
 import { GALLERY_URL, SEO_GALLERY_IMAGES, SITE_ORIGIN } from '../data/seoGalleryImages'
 
@@ -112,7 +112,7 @@ export default function GalleryPage() {
         style={{ background: 'rgba(7,7,14,0.88)', backdropFilter: 'blur(20px)', borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}
       >
         <Link to="/" className="font-bebas text-xl sm:text-2xl tracking-[3px] text-gold inline-flex items-center no-underline whitespace-nowrap">
-          <ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
+          <NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
         </Link>
         <div className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm">
           <Link to="/" className="text-muted hover:text-gold transition-colors no-underline whitespace-nowrap">← Home</Link>

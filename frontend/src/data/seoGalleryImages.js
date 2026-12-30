@@ -2,7 +2,21 @@ export const SITE_ORIGIN = 'https://www.auctionarena.org'
 export const GALLERY_URL = `${SITE_ORIGIN}/gallery`
 
 export const SEO_GALLERY_IMAGES = [
-  // ── Verified Milestones (2) — Owner-confirmed counts: 9,214 users / 12,110 rooms ──
+  // ── Community Milestones (3) — includes historical 9,214 / 12,110 records & 10,000+ community milestone ──
+  {
+    id: 'milestone-10000-users',
+    filename: 'auction-arena-milestone-10000-users.webp',
+    src: '/seo-images/auction-arena-milestone-10000-users.webp',
+    url: `${SITE_ORIGIN}/seo-images/auction-arena-milestone-10000-users.webp`,
+    width: 1440,
+    height: 810,
+    category: 'Milestones',
+    featured: true,
+    title: 'Auction Arena — 10,000+ Registered Users (Community Milestone)',
+    alt: 'Auction Arena community milestone graphic celebrating 10,000+ registered users on www.auctionarena.org',
+    caption: 'Community milestone celebrating 10,000+ registered users on Auction Arena.',
+    pageLoc: `${SITE_ORIGIN}/gallery`,
+  },
   {
     id: 'milestone-9214-users',
     filename: 'auction-arena-milestone-9214-users.webp',

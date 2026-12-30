@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import { openCookieSettings } from '../components/CookieConsentBanner'
 
 const TEAM = [
@@ -47,7 +47,7 @@ export default function AboutPage() {
 
       <nav className="sticky top-0 z-50 flex items-center justify-between px-6 md:px-12 py-4" style={{ background: 'rgba(10,5,0,0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <Link to="/" className="font-bebas text-xl tracking-[3px] text-white no-underline inline-flex items-center">
-          <ChristmasLogoAccent compact />AUCTION<span className="text-[#FF5A00]">&nbsp;ARENA</span>
+          <NewYearLogoAccent compact />AUCTION<span className="text-[#FF5A00]">&nbsp;ARENA</span>
         </Link>
         <div className="flex items-center gap-6">
           <Link to="/how-it-works" className="text-muted text-xs font-semibold hover:text-white transition-colors no-underline hidden sm:block">How It Works</Link>

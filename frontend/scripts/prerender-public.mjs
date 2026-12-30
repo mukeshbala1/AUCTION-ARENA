@@ -89,6 +89,9 @@ const HOME_BODY = `${renderNav()}
     <p style="max-width:720px;margin:0 auto 24px;color:#cbd5e1;">
       Auction Arena is a free multiplayer IPL auction game and cricket bidding simulator that runs right in your browser. Host private real-time bidding wars with friends across 235 active IPL players or 150 Greatest IPL Players (IPL Legends) with a ₹120 Crore virtual purse, shared 15-second server countdown timer, unsold player re-auction rounds, deterministic v2.0.0 squad analysis, and instant Excel (.xlsx) export. All currency is virtual — no real money involved.
     </p>
+    <p style="font-size:15px;color:#cbd5e1;line-height:1.75;max-width:780px;margin:0 0 24px;">
+      Whether you want a free IPL auction game with friends, a free multiplayer cricket game on match night, a free online cricket auction game in your browser, or a free IPL auction simulator to test squad strategies, no app download is required.
+    </p>
     <p>
       <a href="/login" style="color:#000;background:#F2A623;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:12px;">Get started</a>
       <a href="/demo" style="color:#fff;border:1px solid rgba(255,255,255,0.25);padding:10px 20px;border-radius:999px;text-decoration:none;">Try Guest Demo</a>
@@ -332,7 +335,7 @@ writePage('/changelog', {
     <h2>December 23, 2026 — Greatest IPL Players Mode &amp; Seasonal Theme</h2>
     <ul>
       <li>Launched isolated Greatest IPL Players (150 Legends) auction mode with separate player table, 2–8 teams, 12–16 squad cap, and 4–6 overseas cap.</li>
-      <li>Added automatic IST Day/Night Christmas Edition 2026 theme (active through December 28, auto-restoring on December 29).</li>
+      <li>Scheduled Happy New Year 2027 Gala UI theme (auto-active Jan 1–3, 2027 IST, auto-restoring Jan 4).</li>
       <li>Upgraded Gemini commentary model fallback chain to handle rate limits gracefully.</li>
     </ul>
     <h2>December 2026 — Bidding Reliability &amp; UX Upgrades</h2>

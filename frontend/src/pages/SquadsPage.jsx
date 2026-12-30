@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { getPlayerEmbed } from '../lib/auctionModes'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import PlayerAvatar from '../components/PlayerAvatar'
 import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
 
@@ -85,7 +85,7 @@ export default function SquadsPage() {
     <div className="min-h-screen bg-bg relative">
       
       <nav className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => goTo(`/export/${code}`, 'export')}

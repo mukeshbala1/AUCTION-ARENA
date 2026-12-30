@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, signOut } from '../lib/supabase'
 import { useStore } from '../store'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import { consumePostAuthRoute } from '../lib/roomShare'
 
 const AVATARS = ['🦁','🐯','🦅','🐺','🦊','🐉','⚡','🔥','🏹','🗡️','💎','🚀','🌙','☄️','🌊','🎯','🛡️','⚔️','🔱','👑']
@@ -45,7 +45,7 @@ export default function SetupPage() {
       </div>
       {/* Nav */}
       <nav className="fixed top-1 left-0 right-0 z-40 px-3 sm:px-8 py-3 flex items-center justify-between" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-base sm:text-xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+        <span className="font-bebas text-base sm:text-xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center"><NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-2">
           {['Login','Setup','Done'].map((s,i)=>(
             <div key={s} className="flex items-center gap-1.5">

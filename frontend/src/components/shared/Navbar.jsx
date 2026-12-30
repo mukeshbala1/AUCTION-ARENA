@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { signOut } from '../../lib/supabase'
 import { useStore } from '../../store'
-import ChristmasLogoAccent from '../christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../newyear/NewYearLogoAccent'
 
 export default function Navbar({ backTo, backLabel }) {
   const profile = useStore(s => s.profile)
@@ -16,7 +16,7 @@ export default function Navbar({ backTo, backLabel }) {
     <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-4"
          style={{ background:'rgba(7,7,14,0.9)', backdropFilter:'blur(24px)', borderBottom:'0.5px solid rgba(255,255,255,0.07)' }}>
       <Link to="/dashboard" className="font-bebas text-2xl tracking-[4px] text-gold no-underline inline-flex items-center">
-        <ChristmasLogoAccent />
+        <NewYearLogoAccent />
         AUCTION<span className="text-white">&nbsp;ARENA</span>
       </Link>
 

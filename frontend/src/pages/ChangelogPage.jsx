@@ -34,7 +34,7 @@ const RELEASES = [
     version: 'Greatest IPL Players Mode & Seasonal Theme',
     items: [
       'Launched isolated Greatest IPL Players (150 Legends) auction mode with separate player table, 2–8 teams, 12–16 squad cap, and 4–6 overseas cap.',
-      'Added automatic IST Day/Night Christmas Edition 2026 theme (active through December 28, auto-restoring on December 29).',
+      'Scheduled Happy New Year 2027 Gala UI theme (auto-active Jan 1–3, 2027 IST, auto-restoring Jan 4).',
       'Upgraded Gemini commentary model fallback chain to handle rate limits gracefully.',
     ],
   },

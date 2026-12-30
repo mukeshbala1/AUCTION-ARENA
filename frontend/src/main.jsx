@@ -2,16 +2,15 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import ChristmasThemeProvider from './components/christmas/ChristmasThemeProvider'
+import NewYearThemeProvider from './components/newyear/NewYearThemeProvider'
 import './index.css'
-import './styles/christmas.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <ChristmasThemeProvider>
+      <NewYearThemeProvider>
         <App />
-      </ChristmasThemeProvider>
+      </NewYearThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
 )

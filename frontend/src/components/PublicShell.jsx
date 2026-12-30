@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import ChristmasLogoAccent from './christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from './newyear/NewYearLogoAccent'
 import { openCookieSettings } from './CookieConsentBanner'
 
 export function usePageSeo({ title, description, canonical, jsonLd }) {
@@ -87,11 +87,11 @@ export default function PublicShell({ children, active = '' }) {
 
       <nav
         aria-label="Primary navigation"
-        className="sticky top-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3"
+        className="sticky top-0 z-40 px-3 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2"
         style={{ background: 'rgba(7,7,14,0.9)', backdropFilter: 'blur(20px)', borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}
       >
-        <Link to="/" className="font-bebas text-xl sm:text-2xl tracking-[3px] text-gold inline-flex items-center no-underline whitespace-nowrap shrink-0">
-          <ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
+        <Link to="/" className="font-bebas text-base sm:text-2xl tracking-[1.5px] sm:tracking-[3px] text-gold inline-flex items-center no-underline whitespace-nowrap shrink-0">
+          <NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-5 text-xs font-medium">
@@ -108,12 +108,12 @@ export default function PublicShell({ children, active = '' }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <Link to="/demo" className="md:hidden text-xs text-gold no-underline px-2 py-1">Demo</Link>
-          <Link to="/login" className="btn-gold text-xs no-underline whitespace-nowrap" style={{ padding: '0.45rem 0.9rem' }}>Play Now</Link>
+          <Link to="/demo" className="hidden sm:inline-flex md:hidden text-xs text-gold no-underline px-2 py-1 whitespace-nowrap">Demo</Link>
+          <Link to="/login" className="btn-gold text-[11px] sm:text-xs no-underline whitespace-nowrap" style={{ padding: '0.42rem 0.85rem' }}>Play Now</Link>
         </div>
       </nav>
 
-      <main id="main-content" className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
+      <main id="main-content" className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
         {children}
       </main>
 

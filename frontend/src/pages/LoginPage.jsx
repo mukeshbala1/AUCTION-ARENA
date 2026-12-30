@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { exchangeCodeForSessionIfPresent, signInWithGoogle } from '../lib/supabase'
 import { useStore } from '../store'
-import { useChristmasTheme } from '../components/christmas/ChristmasThemeProvider'
-import ChristmasLoginView from '../components/christmas/ChristmasLoginView'
+import { useNewYearTheme } from '../components/newyear/NewYearThemeProvider'
+import NewYearLoginView from '../components/newyear/NewYearLoginView'
 import {
   consumePostAuthRoute,
   readPendingJoinCode,
@@ -19,7 +19,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const { setUser, setProfile } = useStore()
   const navigate = useNavigate()
-  const christmas = useChristmasTheme()
+  const newYear = useNewYearTheme()
 
   useEffect(() => {
     const queryCode = sanitizeRoomCode(searchParams.get('code'))
@@ -68,14 +68,13 @@ export default function LoginPage() {
     }
   }
 
-  if (christmas.active) {
+  if (newYear.active) {
     return (
-      <ChristmasLoginView
-        mode={christmas.mode}
+      <NewYearLoginView
         code={code}
         setCode={setCode}
         loading={loading}
-        handleGoogle={handleGoogle}
+        onLogin={handleGoogle}
         onJoinCode={handleJoinCode}
       />
     )

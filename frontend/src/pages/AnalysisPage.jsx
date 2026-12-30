@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { API_BASE_URL } from '../lib/config'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import PlayerAvatar from '../components/PlayerAvatar'
 import { buildPlayerPhotoMap, resolvePlayerPhoto } from '../lib/squadDisplay'
 import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
@@ -159,7 +159,7 @@ export default function AnalysisPage() {
       {phase==='results'&&!analysis?.analysis_pending&&<Confetti/>}
 
       <nav className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2" style={{background:'rgba(7,7,14,0.85)',backdropFilter:'blur(24px)',borderBottom:'0.5px solid rgba(255,255,255,0.07)'}}>
-        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
+        <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0"><NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span></span>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link to={`/squads/${code}`} className="text-muted text-[11px] sm:text-sm hover:text-gold transition-colors no-underline whitespace-nowrap">← Squads</Link>
           <Link to={`/export/${code}`} className="btn-outline text-[11px] sm:text-xs no-underline ml-1 sm:ml-2 whitespace-nowrap rounded-lg" style={{padding:'0.45rem 0.7rem', borderRadius:'0.5rem'}}>📊 Export</Link>

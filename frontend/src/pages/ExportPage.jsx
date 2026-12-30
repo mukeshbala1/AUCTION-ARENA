@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store'
-import ChristmasLogoAccent from '../components/christmas/ChristmasLogoAccent'
+import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
 import PlayerAvatar from '../components/PlayerAvatar'
 import { getPhotoAttributionsForPlayers } from '../lib/playerImageResolver'
 import {
@@ -205,7 +205,7 @@ export default function ExportPage() {
         style={{ background: 'rgba(7,7,14,0.85)', backdropFilter: 'blur(24px)', borderBottom: '0.5px solid rgba(255,255,255,0.07)' }}
       >
         <span className="font-bebas text-lg sm:text-2xl tracking-[2px] sm:tracking-[4px] text-gold inline-flex items-center whitespace-nowrap shrink-0">
-          <ChristmasLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
+          <NewYearLogoAccent compact />AUCTION<span className="text-white">&nbsp;ARENA</span>
         </span>
         <Link to={`/squads/${code}`} className="text-muted text-xs sm:text-sm hover:text-gold transition-colors no-underline whitespace-nowrap">
           ← Final Squads

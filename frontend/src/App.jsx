@@ -31,8 +31,8 @@ const RulesPage = lazy(() => import('./pages/RulesPage'))
 const HelpCenterPage = lazy(() => import('./pages/HelpCenterPage'))
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'))
 const GuestDemoPage = lazy(() => import('./pages/GuestDemoPage'))
-const ChristmasPreviewPage = import.meta.env.DEV
-  ? lazy(() => import('./pages/ChristmasPreviewPage'))
+const NewYearPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/NewYearPreviewPage'))
   : null
 
 function PageLoader() {
@@ -194,8 +194,8 @@ export default function App() {
         <Route path="/squads/:code"        element={<Guard scrollable><SquadsPage /></Guard>} />
         <Route path="/export/:code"        element={<Guard scrollable><ExportPage /></Guard>} />
         <Route path="/analysis/:code"      element={<Guard scrollable><AnalysisPage /></Guard>} />
-        {ChristmasPreviewPage && (
-          <Route path="/christmas-preview" element={<ChristmasPreviewPage />} />
+        {NewYearPreviewPage && (
+          <Route path="/newyear-preview" element={<NewYearPreviewPage />} />
         )}
       </Routes>
       <CookieConsentBanner />

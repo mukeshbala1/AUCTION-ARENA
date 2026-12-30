@@ -53,17 +53,17 @@ export default function CookieConsentBanner() {
       }}
     >
       <div className="flex items-start justify-between gap-2 mb-1.5">
-        <span className="text-xs font-bold text-white xmas-keep-white">Privacy &amp; Ad Settings</span>
+        <span className="text-xs font-bold text-white">Privacy &amp; Ad Settings</span>
         <button
           type="button"
           onClick={() => setFallbackOpen(false)}
-          className="text-muted hover:text-white text-sm leading-none px-1 bg-transparent border-0 cursor-pointer xmas-keep-white"
+          className="text-muted hover:text-white text-sm leading-none px-1 bg-transparent border-0 cursor-pointer"
           aria-label="Close privacy settings notice"
         >
           ×
         </button>
       </div>
-      <p className="text-xs leading-relaxed mb-3 xmas-keep-white" style={{ color: '#e2e8f0' }}>
+      <p className="text-xs leading-relaxed mb-3" style={{ color: '#e2e8f0' }}>
         European privacy consent is managed directly by Google&apos;s certified consent dialog when applicable to your region. You can also manage personalized ads anytime in{' '}
         <a
           href="https://adssettings.google.com/"
