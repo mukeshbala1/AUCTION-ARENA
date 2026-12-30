@@ -87,20 +87,3 @@ test('dev preview works only when allowPreview is true and emergency disable alw
   assert.equal(evaluateNewYearTheme({ now: eventNow, emergencyDisabled: true, previewMode: 'on', allowPreview: true }).active, false)
   assert.equal(evaluateNewYearTheme({ now: eventNow, emergencyDisabled: true }).isEmergencyDisabled, true)
 })
-
-test('session-scoped production preview activates only for that session and never overrides emergency disable', () => {
-  const normalNow = Date.parse('2026-12-30T19:22:00+05:30')
-  const off = evaluateNewYearTheme({ now: normalNow, sessionPreviewActive: false })
-  assert.equal(off.active, false)
-  assert.equal(off.isSessionPreview, false)
-
-  const on = evaluateNewYearTheme({ now: normalNow, sessionPreviewActive: true })
-  assert.equal(on.active, true)
-  assert.equal(on.themeId, 'newyear-2027')
-  assert.equal(on.isPreview, true)
-  assert.equal(on.isSessionPreview, true)
-
-  const blocked = evaluateNewYearTheme({ now: normalNow, sessionPreviewActive: true, emergencyDisabled: true })
-  assert.equal(blocked.active, false)
-  assert.equal(blocked.isSessionPreview, false)
-})

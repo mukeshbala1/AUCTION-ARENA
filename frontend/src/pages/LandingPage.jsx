@@ -309,8 +309,8 @@ export default function LandingPage() {
 
       {/* SPORTS */}
       <section id="sports" className="defer-render relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-20 sm:py-32">
-        <h2 className="font-sans font-semibold text-4xl sm:text-5xl md:text-6xl tracking-tight mb-4 text-white">The Arenas</h2>
-        <p className="text-muted text-sm sm:text-base mb-12 max-w-2xl font-medium">Configure your room, invite friends, and bid live. Experience responsive auction mechanics across two live cricket modes (World Football coming soon). Whether you are looking for a free IPL auction game with friends, a free multiplayer cricket game on match night, a free online cricket auction game in your browser, or a free IPL auction simulator to test squad balance, everything runs with virtual currency only.</p>
+        <h2 className="font-sans font-semibold text-4xl sm:text-5xl md:text-6xl tracking-tight mb-4 text-white text-center">The Arenas</h2>
+        <p className="text-muted text-sm sm:text-base mb-12 max-w-2xl mx-auto text-center font-medium">Configure your room, invite friends, and bid live. Experience responsive auction mechanics across two live cricket modes (World Football coming soon). Whether you are looking for a free IPL auction game with friends, a free multiplayer cricket game on match night, a free online cricket auction game in your browser, or a free IPL auction simulator to test squad balance, everything runs with virtual currency only.</p>
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {SPORTS.map(s=>{
