@@ -10,11 +10,11 @@ import {
 import { evaluateNewYearTheme } from '../lib/newYearSchedule'
 
 const SAMPLE_DATES = [
-  ['31 Dec 2026, 11:59 PM IST', '2026-12-31T23:59:00+05:30'],
-  ['1 Jan 2027, 12:00 AM IST',  '2027-01-01T00:00:00+05:30'],
-  ['2 Jan 2027, 02:30 PM IST',  '2027-01-02T14:30:00+05:30'],
-  ['3 Jan 2027, 11:59 PM IST',  '2027-01-03T23:59:00+05:30'],
-  ['4 Jan 2027, 12:00 AM IST',  '2027-01-04T00:00:00+05:30'],
+  ['30 Dec 2026, 11:59 PM IST', '2026-12-30T23:59:00+05:30'],
+  ['31 Dec 2026, 12:00 AM IST', '2026-12-31T00:00:00+05:30'],
+  ['1 Jan 2027, 02:30 PM IST',  '2027-01-01T14:30:00+05:30'],
+  ['2 Jan 2027, 11:59 PM IST',  '2027-01-02T23:59:00+05:30'],
+  ['3 Jan 2027, 12:00 AM IST',  '2027-01-03T00:00:00+05:30'],
 ]
 
 export default function NewYearPreviewPage() {
@@ -51,7 +51,7 @@ export default function NewYearPreviewPage() {
               <span className="text-white">Showcase</span>
             </h1>
             <p className="text-sm text-muted mt-2 max-w-2xl">
-              Single consistent theme active 1–3 January 2027 IST. Current state: <strong className="text-white font-mono">{themeId}</strong> ({active ? 'active' : 'normal'}).
+              Single consistent theme active 31 Dec 2026 – 2 Jan 2027 IST. Current state: <strong className="text-white font-mono">{themeId}</strong> ({active ? 'active' : 'normal'}).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

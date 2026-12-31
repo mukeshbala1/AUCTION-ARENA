@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    AUCTION ARENA — HAPPY NEW YEAR 2027 PREMIUM EDITION
    Single consistent gala theme (NO day/night split).
-   Loaded lazily ONLY when active (1 Jan 2027 00:00 IST – 3 Jan 2027 23:59:59 IST
+   Loaded lazily ONLY when active (31 Dec 2026 00:00 IST – 2 Jan 2027 23:59:59 IST
    or dev-only preview). Zero bytes loaded for normal UI outside the event window.
    Palette: Midnight Navy · Royal Purple · Champagne Gold · Electric Cyan
    Typography: Sora (display) · Outfit (body) · Space Grotesk (tabular stats/bids)

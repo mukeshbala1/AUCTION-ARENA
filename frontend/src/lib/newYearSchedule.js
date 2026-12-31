@@ -1,10 +1,10 @@
 export const NEW_YEAR_TIMEZONE = 'Asia/Kolkata'
 
 // Single consistent Happy New Year 2027 window:
-// Activation:   1 January 2027, 12:00:00 AM IST
-// Deactivation: 4 January 2027, 12:00:00 AM IST (active throughout 1, 2, and 3 Jan 2027)
-export const NEW_YEAR_START_ISO = '2027-01-01T00:00:00+05:30'
-export const NEW_YEAR_END_ISO = '2027-01-04T00:00:00+05:30'
+// Activation:   31 December 2026, 12:00:00 AM IST
+// Deactivation: 3 January 2027, 12:00:00 AM IST (active throughout 31 Dec 2026, 1 Jan, and 2 Jan 2027)
+export const NEW_YEAR_START_ISO = '2026-12-31T00:00:00+05:30'
+export const NEW_YEAR_END_ISO = '2027-01-03T00:00:00+05:30'
 
 export const NEW_YEAR_START_MS = Date.parse(NEW_YEAR_START_ISO)
 export const NEW_YEAR_END_MS = Date.parse(NEW_YEAR_END_ISO)
