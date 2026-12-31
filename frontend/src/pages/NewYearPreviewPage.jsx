@@ -44,7 +44,9 @@ export default function NewYearPreviewPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className={active ? 'ny-gala-ribbon mb-3' : 'text-xs uppercase tracking-[3px] text-gold mb-2'}>
-              ✦ Happy New Year 2027 — Dev Preview
+              {active && <span className="ny-gala-dot" aria-hidden="true" />}
+              <span>Happy New Year 2027 — Preview</span>
+              {active && <span className="ny-gala-dot" aria-hidden="true" />}
             </div>
             <h1 className="font-bebas text-4xl sm:text-5xl tracking-tight">
               <span className={active ? 'ny-gold-text' : 'text-gold'}>Design System</span>{' '}
@@ -68,10 +70,10 @@ export default function NewYearPreviewPage() {
           <h2 className="text-sm uppercase tracking-[2px] text-gold mb-4">Color Palette</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              ['Midnight Navy', '#050918', '#F8FAFC'],
-              ['Royal Purple',  '#2A155E', '#F8FAFC'],
-              ['Champagne Gold','#F2D28B', '#050918'],
-              ['Electric Cyan', '#22D3EE', '#050918'],
+              ['Royal Sapphire',  '#0D1D44', '#FFF9EE'],
+              ['Champagne Gold',  '#F2C45E', '#0D162C'],
+              ['Ruby Celebration','#C23B54', '#FFF9EE'],
+              ['Warm Ivory',      '#FFF9EE', '#0D162C'],
             ].map(([name, hex, ink]) => (
               <div key={name} className="rounded-xl p-4 border border-white/10" style={{ background: hex, color: ink }}>
                 <div className="font-bold text-sm">{name}</div>
@@ -133,9 +135,9 @@ export default function NewYearPreviewPage() {
                   <span
                     className="px-2.5 py-0.5 rounded-full font-bold text-[11px]"
                     style={{
-                      background: res.active ? 'rgba(34,211,238,0.16)' : 'rgba(148,163,184,0.14)',
-                      color: res.active ? '#67E8F9' : '#CBD5E1',
-                      border: res.active ? '1px solid rgba(34,211,238,0.4)' : '1px solid rgba(148,163,184,0.3)',
+                      background: res.active ? 'rgba(232,184,75,0.16)' : 'rgba(155,165,188,0.12)',
+                      color: res.active ? '#FCE5A6' : '#9BA5BC',
+                      border: res.active ? '1px solid rgba(244,200,96,0.44)' : '1px solid rgba(155,165,188,0.28)',
                     }}
                   >
                     {res.active ? 'NEW YEAR 2027' : 'NORMAL UI'}

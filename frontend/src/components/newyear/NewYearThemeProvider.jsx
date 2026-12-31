@@ -8,10 +8,6 @@ import {
 } from '../../lib/newYearSchedule'
 import NewYearDecorations from './NewYearDecorations'
 
-const NY_FONTS_LINK_ID = 'aa-ny2027-fonts'
-const NY_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Sora:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
-
 const MAX_TIMEOUT_MS = 2_147_483_647 // 32-bit signed int cap for setTimeout
 
 const NewYearThemeContext = createContext({
@@ -25,15 +21,6 @@ const NewYearThemeContext = createContext({
 
 export function useNewYearTheme() {
   return useContext(NewYearThemeContext)
-}
-
-function ensureNewYearFontsLoaded() {
-  if (typeof document === 'undefined' || document.getElementById(NY_FONTS_LINK_ID)) return
-  const link = document.createElement('link')
-  link.id = NY_FONTS_LINK_ID
-  link.rel = 'stylesheet'
-  link.href = NY_FONTS_HREF
-  document.head.appendChild(link)
 }
 
 export default function NewYearThemeProvider({ children }) {
@@ -88,25 +75,30 @@ export default function NewYearThemeProvider({ children }) {
     [allowPreview, recompute]
   )
 
-  // Lazy-load New Year 2027 CSS & Google Fonts ONLY when active — normal UI pays 0 bytes.
+  // Lazy-load 2027 Edition CSS ONLY when active — normal UI pays 0 bytes.
   useEffect(() => {
     const root = document.documentElement
+    const themeMeta = document.querySelector('meta[name="theme-color"]')
     let cancelled = false
 
     if (themeState.active) {
-      ensureNewYearFontsLoaded()
       import('../../styles/newyear2027.css')
         .then(() => {
           if (!cancelled) {
             root.setAttribute('data-theme', 'newyear-2027')
+            if (themeMeta) themeMeta.setAttribute('content', '#0D1D44')
             setCssReady(true)
           }
         })
         .catch(() => {
-          if (!cancelled) root.setAttribute('data-theme', 'newyear-2027')
+          if (!cancelled) {
+            root.setAttribute('data-theme', 'newyear-2027')
+            if (themeMeta) themeMeta.setAttribute('content', '#0D1D44')
+          }
         })
     } else {
       root.removeAttribute('data-theme')
+      if (themeMeta) themeMeta.setAttribute('content', '#0A0500')
       setCssReady(false)
     }
 
@@ -167,17 +159,17 @@ export default function NewYearThemeProvider({ children }) {
       {themeState.active && <NewYearDecorations />}
       {allowPreview && (
         <div
-          className="fixed bottom-3 right-3 z-[95] flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-bold shadow-2xl"
+          className="fixed bottom-3 right-3 z-[95] flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold shadow-2xl"
           style={{
-            background: 'rgba(8, 13, 34, 0.92)',
-            border: '1px solid rgba(242, 210, 139, 0.45)',
-            color: '#F8FAFC',
+            background: 'rgba(13, 29, 68, 0.92)',
+            border: '1px solid rgba(255, 226, 148, 0.48)',
+            color: '#FFF9EE',
             backdropFilter: 'blur(12px)',
           }}
           aria-label="Development New Year 2027 theme preview switcher"
         >
-          <span className="px-1 tracking-wider" style={{ color: '#F2D28B' }}>
-            ✦ DEV
+          <span className="px-1.5 tracking-[0.14em]" style={{ color: '#F4C860' }}>
+            DEV
           </span>
           {[
             [null, 'Auto'],
@@ -190,12 +182,10 @@ export default function NewYearThemeProvider({ children }) {
                 key={label}
                 type="button"
                 onClick={() => setPreviewMode(key)}
-                className="rounded-full px-2.5 py-0.5 transition-all"
+                className="rounded-full px-2.5 py-0.5 transition-colors"
                 style={{
-                  background: selected
-                    ? 'linear-gradient(135deg, #F2D28B, #E7B95D)'
-                    : 'transparent',
-                  color: selected ? '#050918' : '#CBD5E1',
+                  background: selected ? 'linear-gradient(135deg, #FCE5A6, #E8B84B)' : 'transparent',
+                  color: selected ? '#090C14' : '#9BA5BC',
                 }}
               >
                 {label}

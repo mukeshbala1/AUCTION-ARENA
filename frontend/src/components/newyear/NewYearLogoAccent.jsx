@@ -9,23 +9,21 @@ export default function NewYearLogoAccent({ compact = false }) {
       className="ny-logo-badge hidden sm:inline-flex items-center gap-1 shrink-0 pointer-events-none select-none"
       aria-hidden="true"
       style={{
-        marginRight: compact ? 6 : 8,
-        padding: compact ? '2px 6px' : '2px 7px',
+        marginRight: compact ? 8 : 10,
+        padding: compact ? '3px 7px' : '3px 8px',
         fontSize: compact ? '9px' : '10px',
       }}
     >
-      <svg
-        width={compact ? 9 : 10}
-        height={compact ? 9 : 10}
-        viewBox="0 0 16 16"
-        fill="none"
-      >
-        <path
-          d="M8 0.5L9.8 6.2L15.5 8L9.8 9.8L8 15.5L6.2 9.8L0.5 8L6.2 6.2L8 0.5Z"
-          fill="#F2D28B"
-        />
-      </svg>
-      <span>2027</span>
+      <span
+        style={{
+          width: 4,
+          height: 4,
+          borderRadius: '9999px',
+          background: '#F4C860',
+          boxShadow: '0 0 6px rgba(244,200,96,0.9)',
+        }}
+      />
+      <span>NY&nbsp;2027</span>
     </span>
   )
 }

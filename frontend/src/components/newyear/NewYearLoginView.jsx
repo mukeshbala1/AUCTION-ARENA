@@ -1,102 +1,106 @@
 import { Link } from 'react-router-dom'
 import NewYearLogoAccent from './NewYearLogoAccent'
+import NewYearCountdown from './NewYearCountdown'
 
-// Single consistent premium Midnight Navy + Royal Purple + Champagne Gold + Electric Cyan
-// New Year 2027 Login experience. Zero raster downloads — razor-sharp SVG stadium horizon.
+// Art Deco Midnight Gold New Year's Eve Gala Sign-In experience.
+// Features subtle fine-line clockwork sunburst behind the card, gold L-bracket corners,
+// and a live countdown to 2027 midnight IST (auto-flipping to Happy New Year 2027).
 export default function NewYearLoginView({ onLogin, loading, error, code = '', setCode, onJoinCode }) {
   return (
     <div className="min-h-screen relative overflow-hidden flex flex-col justify-between">
-      {/* Subtle architectural stadium silhouette horizon */}
+      {/* Fine-line Art Deco New Year sunburst & clockwork dial (background texture only) */}
       <svg
-        viewBox="0 0 1440 320"
-        preserveAspectRatio="none"
-        className="pointer-events-none fixed bottom-0 left-0 right-0 w-full h-44 sm:h-64 opacity-40"
+        viewBox="0 0 1000 1000"
+        className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] sm:w-[1160px] sm:h-[1160px] opacity-[0.14]"
         style={{ zIndex: 0 }}
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="nyStadiumGlow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.22" />
-            <stop offset="55%" stopColor="#2A155E" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#050918" stopOpacity="0.98" />
-          </linearGradient>
+          <radialGradient id="nyDecoFade" cx="50%" cy="50%" r="50%">
+            <stop offset="18%" stopColor="#F4C860" stopOpacity="0.9" />
+            <stop offset="72%" stopColor="#E8B84B" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#E8B84B" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        <path
-          d="M0 240 Q 260 155 520 210 Q 720 120 920 210 Q 1180 155 1440 240 L1440 320 L0 320 Z"
-          fill="url(#nyStadiumGlow)"
-        />
-        <path
-          d="M120 215 L120 130 M112 130 L128 130 M1320 215 L1320 130 M1312 130 L1328 130"
-          stroke="#F2D28B"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          opacity="0.55"
-        />
-        <circle cx="120" cy="126" r="14" fill="#22D3EE" opacity="0.25" />
-        <circle cx="1320" cy="126" r="14" fill="#F2D28B" opacity="0.25" />
+        <g stroke="url(#nyDecoFade)" fill="none">
+          <circle cx="500" cy="500" r="240" strokeWidth="0.9" strokeDasharray="3 9" />
+          <circle cx="500" cy="500" r="320" strokeWidth="1" />
+          <circle cx="500" cy="500" r="334" strokeWidth="0.5" />
+          <circle cx="500" cy="500" r="420" strokeWidth="0.7" strokeDasharray="2 14" />
+          {Array.from({ length: 24 }, (_, i) => {
+            const rad = (Math.PI * 2 * i) / 24
+            const r1 = i % 2 === 0 ? 252 : 280
+            const r2 = i % 2 === 0 ? 485 : 400
+            return (
+              <line
+                key={i}
+                x1={500 + Math.cos(rad) * r1}
+                y1={500 + Math.sin(rad) * r1}
+                x2={500 + Math.cos(rad) * r2}
+                y2={500 + Math.sin(rad) * r2}
+                strokeWidth={i % 6 === 0 ? '1.3' : '0.65'}
+              />
+            )
+          })}
+        </g>
       </svg>
 
-      {/* Top minimal nav */}
-      <header className="relative z-10 px-4 sm:px-10 py-4 sm:py-5 flex items-center justify-between gap-2">
+      {/* Top minimal navigation */}
+      <header className="relative z-10 px-5 sm:px-10 py-4 sm:py-5 flex items-center justify-between gap-2 border-b border-[#F4C860]/15">
         <Link to="/" className="no-underline inline-flex items-center whitespace-nowrap shrink-0">
           <NewYearLogoAccent compact />
-          <span className="ny-brand-wordmark text-lg sm:text-2xl font-extrabold tracking-[1.5px] sm:tracking-[2px]">
-            <span className="ny-gold-text">AUCTION</span>
-            <span className="text-white">&nbsp;ARENA</span>
+          <span className="font-bebas text-xl sm:text-2xl tracking-[2.5px] sm:tracking-[3.5px] leading-none">
+            <span className="text-[#FFF8E7]">AUCTION</span>
+            <span className="text-[#F4C860]">&nbsp;ARENA</span>
           </span>
         </Link>
         <Link
           to="/demo"
-          className="text-xs font-semibold px-3 sm:px-3.5 py-2 rounded-full no-underline transition-all whitespace-nowrap shrink-0"
+          className="text-xs font-semibold px-3.5 py-2 rounded-md no-underline transition-colors whitespace-nowrap shrink-0"
           style={{
-            background: 'rgba(34,211,238,0.1)',
-            color: '#67E8F9',
-            border: '1px solid rgba(34,211,238,0.32)',
+            background: 'rgba(232, 184, 75, 0.08)',
+            color: '#FCE5A6',
+            border: '1px solid rgba(244, 200, 96, 0.32)',
           }}
         >
-          <span className="hidden sm:inline">Try Guest </span>Demo →
+          <span className="hidden sm:inline">Guest </span>Demo →
         </Link>
       </header>
 
-      {/* Centered gala sign-in card */}
+      {/* Centered New Year's Eve Gala Sign-In */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-[440px]">
           <div className="text-center mb-6">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[2.5px] mb-4"
-              style={{
-                background: 'linear-gradient(90deg, rgba(242,210,139,0.16), rgba(34,211,238,0.12))',
-                border: '1px solid rgba(242,210,139,0.42)',
-                color: '#F2D28B',
-              }}
-            >
-              <span>✦</span>
-              <span>Happy New Year 2027</span>
-              <span>✦</span>
+            <div className="mb-4 flex flex-col items-center gap-2.5">
+              <NewYearCountdown compact />
             </div>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.06] mb-3">
-              <span className="text-white">Enter the </span>
-              <span className="ny-gold-text">2027 Arena</span>
+            <h1 className="font-bebas text-5xl sm:text-[4.25rem] tracking-[0.04em] leading-[0.95] mb-3 text-[#FFF8E7]">
+              Celebrate <span className="ny-gold-text">2027</span> Live
             </h1>
-            <p className="text-sm sm:text-[15px] leading-relaxed" style={{ color: '#A5B4D4' }}>
-              Host live multiplayer IPL &amp; Legends cricket auctions with friends — completely free, virtual currency only.
+            <p className="text-sm leading-relaxed max-w-[365px] mx-auto" style={{ color: '#9BA5BC' }}>
+              Ring in the New Year with live multiplayer IPL &amp; Legends auctions — free virtual simulation, no real money involved.
             </p>
           </div>
 
           <div
-            className="glass p-6 sm:p-8"
+            className="glass ny-deco-frame p-6 sm:p-8"
             style={{
-              background: 'linear-gradient(165deg, rgba(16, 22, 54, 0.84), rgba(10, 14, 34, 0.9))',
-              border: '1px solid rgba(242, 210, 139, 0.28)',
-              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(79, 40, 148, 0.22)',
+              background: 'linear-gradient(180deg, rgba(20, 38, 84, 0.8) 0%, rgba(12, 24, 58, 0.88) 100%)',
+              border: '1px solid rgba(255, 226, 148, 0.4)',
+              boxShadow: '0 26px 64px rgba(5, 12, 34, 0.52), 0 0 40px rgba(244, 200, 96, 0.14)',
             }}
           >
+            <span className="ny-deco-corner ny-deco-corner--tl" aria-hidden="true" />
+            <span className="ny-deco-corner ny-deco-corner--tr" aria-hidden="true" />
+            <span className="ny-deco-corner ny-deco-corner--bl" aria-hidden="true" />
+            <span className="ny-deco-corner ny-deco-corner--br" aria-hidden="true" />
+
             {error && (
               <div
-                className="mb-4 px-4 py-3 rounded-xl text-xs font-medium"
+                className="mb-4 px-3.5 py-2.5 rounded-lg text-xs font-medium"
                 style={{
-                  background: 'rgba(239,68,68,0.12)',
-                  border: '1px solid rgba(248,113,113,0.35)',
+                  background: 'rgba(220, 38, 38, 0.12)',
+                  border: '1px solid rgba(248, 113, 113, 0.35)',
                   color: '#FCA5A5',
                 }}
               >
@@ -108,20 +112,21 @@ export default function NewYearLoginView({ onLogin, loading, error, code = '', s
               type="button"
               onClick={onLogin}
               disabled={loading}
-              className="w-full py-3.5 px-5 rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
+              className="w-full py-3.5 px-5 rounded-lg font-bold text-sm flex items-center justify-center gap-3 transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
               style={{
-                background: 'linear-gradient(135deg, #F8E3AE 0%, #E7B95D 55%, #D49A3A 100%)',
-                color: '#050918',
-                boxShadow: '0 8px 28px rgba(231, 185, 93, 0.35)',
+                background: 'linear-gradient(135deg, #FCE5A6 0%, #E8B84B 52%, #C98E24 100%)',
+                color: '#090C14',
+                border: '1px solid rgba(255, 248, 231, 0.45)',
+                boxShadow: '0 8px 24px rgba(232, 184, 75, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45)',
               }}
             >
               {loading ? (
                 <>
                   <span
-                    className="inline-block w-4 h-4 rounded-full border-2 border-[#050918]/30 border-t-[#050918]"
+                    className="inline-block w-4 h-4 rounded-full border-2 border-[#090C14]/30 border-t-[#090C14]"
                     style={{ animation: 'spin 0.8s linear infinite' }}
                   />
-                  <span>Signing you in…</span>
+                  <span>Signing in…</span>
                 </>
               ) : (
                 <>
@@ -136,46 +141,34 @@ export default function NewYearLoginView({ onLogin, loading, error, code = '', s
               )}
             </button>
 
-            <div className="grid grid-cols-3 gap-2.5 mt-6 pt-5" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <div
+              className="grid grid-cols-3 mt-6 pt-5"
+              style={{ borderTop: '1px solid rgba(244, 200, 96, 0.16)' }}
+            >
               {[
-                ['235', 'IPL Stars'],
+                ['235', 'IPL Players'],
                 ['150', 'Legends'],
-                ['15s', 'Live Timer'],
-              ].map(([val, lbl]) => (
+                ['15s', 'Bid Timer'],
+              ].map(([val, lbl], idx) => (
                 <div
                   key={lbl}
-                  className="rounded-xl py-2.5 px-2 text-center"
-                  style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid rgba(242,210,139,0.14)',
-                  }}
+                  className="text-center px-2"
+                  style={idx > 0 ? { borderLeft: '1px solid rgba(244, 200, 96, 0.16)' } : undefined}
                 >
-                  <div className="text-lg font-bold tabular-nums" style={{ color: '#F2D28B' }}>
+                  <div className="font-bebas text-2xl tracking-[0.06em] tabular-nums leading-none" style={{ color: '#FCE5A6' }}>
                     {val}
                   </div>
-                  <div className="text-[10px] uppercase tracking-wider" style={{ color: '#94A3B8' }}>
+                  <div className="font-mono text-[9px] uppercase tracking-[0.14em] mt-1.5" style={{ color: '#9BA5BC' }}>
                     {lbl}
                   </div>
                 </div>
               ))}
             </div>
 
-            <p className="text-[11px] text-center mt-5 leading-relaxed" style={{ color: '#8CA0C4' }}>
-              By continuing, you agree to our{' '}
-              <Link to="/terms" className="text-[#67E8F9] hover:underline">
-                Terms
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy-policy" className="text-[#67E8F9] hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-
             {setCode && onJoinCode && (
-              <div className="mt-5 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                <div className="text-[10px] uppercase tracking-[2px] text-center mb-2" style={{ color: '#A5B4D4' }}>
-                  Have a room invite code?
+              <div className="mt-6 pt-5" style={{ borderTop: '1px solid rgba(244, 200, 96, 0.16)' }}>
+                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-center mb-2.5" style={{ color: '#9BA5BC' }}>
+                  Join by invite code
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -188,19 +181,31 @@ export default function NewYearLoginView({ onLogin, loading, error, code = '', s
                   <button
                     type="button"
                     onClick={onJoinCode}
-                    className="btn-outline !py-2.5 !px-4 !text-xs shrink-0"
+                    className="btn-outline !py-2.5 !px-4 !text-xs !rounded-lg shrink-0"
                   >
                     Join →
                   </button>
                 </div>
               </div>
             )}
+
+            <p className="text-[11px] text-center mt-5 leading-relaxed" style={{ color: '#7D879E' }}>
+              By continuing, you agree to our{' '}
+              <Link to="/terms" className="text-[#F4C860] hover:underline">
+                Terms
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy-policy" className="text-[#F4C860] hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 py-4 text-center text-[11px]" style={{ color: '#64748B' }}>
-        Auction Arena · New Year 2027 Gala Edition · Free Virtual Simulation
+      <footer className="relative z-10 py-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] border-t border-[#F4C860]/20" style={{ color: '#C2CCE2' }}>
+        Auction Arena · Happy New Year 2027 · Free Virtual Simulation
       </footer>
     </div>
   )

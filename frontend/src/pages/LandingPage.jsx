@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import HomeBanner from '../components/HomeBanner'
 import { useStore } from '../store'
 import NewYearLogoAccent from '../components/newyear/NewYearLogoAccent'
+import NewYearCountdown from '../components/newyear/NewYearCountdown'
 import { useNewYearTheme } from '../components/newyear/NewYearThemeProvider'
 import { openCookieSettings } from '../components/CookieConsentBanner'
 import { consumePostAuthRoute } from '../lib/roomShare'
@@ -244,10 +245,8 @@ export default function LandingPage() {
       <section className="relative z-10 min-h-screen flex flex-col items-center justify-start md:justify-center text-center px-4 sm:px-6 pt-24 sm:pt-28 md:pt-32 pb-12 overflow-x-clip">
 
         {newYear.active && (
-          <div className="ny-gala-ribbon mb-5 anim-1">
-            <span>✦</span>
-            <span>Happy New Year 2027 Edition</span>
-            <span>✦</span>
+          <div className="mb-5 anim-1">
+            <NewYearCountdown compact />
           </div>
         )}
 

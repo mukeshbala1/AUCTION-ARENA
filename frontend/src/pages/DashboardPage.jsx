@@ -292,9 +292,9 @@ export default function DashboardPage() {
           </div>
           {newYear.active && (
             <div className="ny-gala-ribbon shrink-0 self-start sm:self-end">
-              <span>✦</span>
+              <span className="ny-gala-dot" aria-hidden="true" />
               <span>Happy New Year 2027</span>
-              <span>✦</span>
+              <span className="ny-gala-dot" aria-hidden="true" />
             </div>
           )}
         </div>
